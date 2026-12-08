@@ -40,7 +40,7 @@ WORKDIR /build
 # Upgrade npm to fix bundled dependency vulnerabilities (glob, minimatch, tar CVEs)
 # npm 12.0.2 still bundles tar 7.5.19 (CVE-2026-73566), so replace that copy with the
 # fixed release and fail the build if the vulnerable version survives.
-RUN npm install -g npm@12.0.1 && \
+RUN npm install -g npm@12.2.3 && \
     npm install -g --prefix /tmp/tar-fix tar@7.5.21 && \
     TAR_DIR="$(npm root -g)/npm/node_modules/tar" && \
     rm -rf "$TAR_DIR" && \
