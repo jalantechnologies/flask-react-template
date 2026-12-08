@@ -46,10 +46,6 @@ spec:
             - /bin/sh
             - -c
             - |
-              # Load secrets from mounted volume as environment variables
-              for file in /app/secrets/*; do
-                [ -f "$file" ] && export "$(basename "$file")=$(cat "$file")"
-              done
               cd /app/src/apps/backend
               pipenv run celery -A worker_app worker --loglevel=info --concurrency=8 --queues=critical,default,low -E
           env:
@@ -81,7 +77,7 @@ spec:
             - name: system-tmp
               mountPath: /tmp
             - name: secret-ref
-              mountPath: /app/secrets
+              mountPath: /opt/app/secrets
           livenessProbe:
             exec:
               command:
@@ -108,10 +104,6 @@ spec:
             - /bin/sh
             - -c
             - |
-              # Load secrets from mounted volume as environment variables
-              for file in /app/secrets/*; do
-                [ -f "$file" ] && export "$(basename "$file")=$(cat "$file")"
-              done
               cd /app/src/apps/backend
               pipenv run celery -A worker_app beat --loglevel=info
           env:
@@ -143,7 +135,7 @@ spec:
             - name: system-tmp
               mountPath: /tmp
             - name: secret-ref
-              mountPath: /app/secrets
+              mountPath: /opt/app/secrets
           livenessProbe:
             exec:
               command:
@@ -168,10 +160,6 @@ spec:
             - /bin/sh
             - -c
             - |
-              # Load secrets from mounted volume as environment variables
-              for file in /app/secrets/*; do
-                [ -f "$file" ] && export "$(basename "$file")=$(cat "$file")"
-              done
               cd /app/src/apps/backend
               pipenv run celery -A worker_app flower --port=5555
           env:
@@ -205,7 +193,7 @@ spec:
             - name: system-tmp
               mountPath: /tmp
             - name: secret-ref
-              mountPath: /app/secrets
+              mountPath: /opt/app/secrets
           livenessProbe:
             httpGet:
               path: /healthcheck
