@@ -34,11 +34,22 @@ class ApplicationRepositoryClient:
     def _create_client(cls) -> MongoClient[StoredDocument]:
         connection_uri = ConfigService[str].get_value(key="mongodb.uri")
         cls._warn_if_uri_lacks_tls(connection_uri)
-        Logger.info(message=f"connecting to database - {connection_uri}")
+        target = cls._describe_target(connection_uri)
+        Logger.info(message=f"connecting to database - {target}")
         client: MongoClient[StoredDocument] = MongoClient(connection_uri, server_api=ServerApi("1"))
-        Logger.info(message=f"connected to database - {connection_uri}")
+        Logger.info(message=f"connected to database - {target}")
 
         return client
+
+    @staticmethod
+    def _describe_target(connection_uri: str) -> str:
+        parsed = urllib.parse.urlsplit(connection_uri)
+        # An "@" past the host part means an unencoded password was split apart, so none of it is safe to log.
+        if "@" in f"{parsed.path}{parsed.query}{parsed.fragment}":
+            return f"{parsed.scheme}://<unreadable>"
+
+        hosts = parsed.netloc.rpartition("@")[2]
+        return f"{parsed.scheme}://{hosts}{parsed.path}"
 
     @classmethod
     def _warn_if_uri_lacks_tls(cls, connection_uri: str) -> None:
