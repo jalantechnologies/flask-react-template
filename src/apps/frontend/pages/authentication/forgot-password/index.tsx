@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import toast from 'react-hot-toast';
-import { useNavigate } from 'react-router-dom';
 
 import {
   Button,
@@ -17,12 +16,13 @@ import AuthenticationFormLayout from 'frontend/pages/authentication/authenticati
 import ForgotPasswordForm from 'frontend/pages/authentication/forgot-password/forgot-password-form';
 import ForgotPasswordResendEmail from 'frontend/pages/authentication/forgot-password/forgot-password-resend-email';
 import { AsyncError } from 'frontend/types';
+import useNavigateTo from 'frontend/utils/use-navigate-to.hook';
 import useTimer from 'frontend/utils/use-timer.hook';
 
 export const ForgotPassword: React.FC = () => {
   const passwordResendDelayInSeconds = 60_000;
 
-  const navigate = useNavigate();
+  const navigate = useNavigateTo();
 
   const [isResendEmailPage, setIsResendEmailPage] = useState(false);
   const [username, setUsername] = useState('');

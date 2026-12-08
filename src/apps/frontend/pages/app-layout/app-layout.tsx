@@ -1,10 +1,10 @@
 import React, { PropsWithChildren } from 'react';
-import { useNavigate } from 'react-router-dom';
 
 import { AppShell, NavItemSpec } from 'frontend/components';
 import DashboardIcon from 'frontend/components/icons/dashboard-icon';
 import routes from 'frontend/constants/routes';
 import { useAccountContext, useAuthContext } from 'frontend/contexts';
+import useNavigateTo from 'frontend/utils/use-navigate-to.hook';
 
 const NAV_ITEMS: NavItemSpec[] = [
   {
@@ -15,7 +15,7 @@ const NAV_ITEMS: NavItemSpec[] = [
 ];
 
 export const AppLayout: React.FC<PropsWithChildren> = ({ children }) => {
-  const navigate = useNavigate();
+  const navigate = useNavigateTo();
   const { logout } = useAuthContext();
   const { accountDetails } = useAccountContext();
 

@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React, { PropsWithChildren } from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import constant from 'frontend/constants';
@@ -24,6 +24,12 @@ const NEUTRAL_API_RESPONSE = {
   },
 };
 
+const LocationProbe: React.FC = () => {
+  const { pathname } = useLocation();
+
+  return <span data-testid="pathname">{pathname}</span>;
+};
+
 beforeEach(() => {
   post.mockReset();
   localStorage.clear();
@@ -31,7 +37,8 @@ beforeEach(() => {
 
 const renderForgotPassword = () => {
   const wrapper = ({ children }: PropsWithChildren) => (
-    <MemoryRouter>
+    <MemoryRouter initialEntries={['/forgot-password']}>
+      <LocationProbe />
       <ResetPasswordProvider>{children}</ResetPasswordProvider>
     </MemoryRouter>
   );
@@ -46,6 +53,14 @@ const submitEmail = async (email: string) => {
 };
 
 describe('ForgotPassword', () => {
+  it('takes the user to the login page from the back button', async () => {
+    renderForgotPassword();
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Back' }));
+
+    expect(screen.getByTestId('pathname')).toHaveTextContent(/^\/login$/);
+  });
+
   it('shows the neutral confirmation after requesting a reset link', async () => {
     post.mockResolvedValue(NEUTRAL_API_RESPONSE);
 

@@ -39,7 +39,7 @@ class ApplicationRepository[EntityT, QueryT: QueryParams](ABC):
     `StoredDocument` the driver returns; `to_doc` may narrow its return to the collection's typed document.
     See docs/backend-architecture.md."""
 
-    _collection: ClassVar[Optional[Collection]] = None
+    _collection: ClassVar[Optional[Collection[StoredDocument]]] = None
 
     collection_name: ClassVar[str]
 
@@ -68,7 +68,7 @@ class ApplicationRepository[EntityT, QueryT: QueryParams](ABC):
         )
 
     @classmethod
-    def collection(cls) -> Collection:
+    def collection(cls) -> Collection[StoredDocument]:
         if cls._collection is None:
             client = ApplicationRepositoryClient.get_client()
             database = client.get_database()
@@ -82,7 +82,7 @@ class ApplicationRepository[EntityT, QueryT: QueryParams](ABC):
         return cls._collection
 
     @classmethod
-    def on_init_collection(cls, collection: Collection) -> bool:
+    def on_init_collection(cls, collection: Collection[StoredDocument]) -> bool:
         # Override to declare indexes (and any one-time index migrations) for this collection. Runs
         # once, lazily, the first time the collection is accessed.
         return False

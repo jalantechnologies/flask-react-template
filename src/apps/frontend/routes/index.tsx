@@ -1,4 +1,4 @@
-import { createBrowserRouter } from '@datadog/browser-rum-react/react-router-v6';
+import { createBrowserRouter } from '@datadog/browser-rum-react/react-router-v7';
 import React, { useMemo } from 'react';
 import { RouterProvider } from 'react-router-dom';
 

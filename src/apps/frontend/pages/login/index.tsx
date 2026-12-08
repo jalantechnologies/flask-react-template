@@ -1,6 +1,5 @@
 import React from 'react';
 import toast from 'react-hot-toast';
-import { useNavigate } from 'react-router-dom';
 
 import LoginForm from './login-form';
 
@@ -9,9 +8,10 @@ import routes from 'frontend/constants/routes';
 import AuthenticationFormLayout from 'frontend/pages/authentication/authentication-form-layout';
 import AuthenticationPageLayout from 'frontend/pages/authentication/authentication-page-layout';
 import { AsyncError } from 'frontend/types';
+import useNavigateTo from 'frontend/utils/use-navigate-to.hook';
 
 export const Login: React.FC = () => {
-  const navigate = useNavigate();
+  const navigate = useNavigateTo();
   const onSuccess = () => {
     navigate(routes.DASHBOARD);
   };

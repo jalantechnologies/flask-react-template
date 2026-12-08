@@ -1,12 +1,12 @@
 import { useFormik } from 'formik';
 import { PhoneNumberUtil } from 'google-libphonenumber';
-import { useNavigate } from 'react-router-dom';
 import * as Yup from 'yup';
 
 import constant from 'frontend/constants';
 import routes from 'frontend/constants/routes';
 import { useAuthContext } from 'frontend/contexts';
 import { AsyncError, PhoneNumber } from 'frontend/types';
+import useNavigateTo from 'frontend/utils/use-navigate-to.hook';
 
 interface PhoneLoginFormProps {
   onError: (err: AsyncError) => void;
@@ -19,7 +19,7 @@ const usePhoneLoginForm = ({
 }: PhoneLoginFormProps) => {
   const { isSendOTPLoading, sendOTPError, sendOTP } = useAuthContext();
 
-  const navigate = useNavigate();
+  const navigate = useNavigateTo();
 
   const formik = useFormik({
     initialValues: {

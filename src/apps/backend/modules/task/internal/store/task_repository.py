@@ -28,7 +28,7 @@ class TaskRepository(ApplicationRepository[Task, TaskQuery]):
     collection_name = TaskModel.get_collection_name()
 
     @classmethod
-    def on_init_collection(cls, collection: Collection) -> bool:
+    def on_init_collection(cls, collection: Collection[StoredDocument]) -> bool:
         collection.create_index(
             [("active", 1), ("account_id", 1)], name="active_account_id_index", partialFilterExpression={"active": True}
         )

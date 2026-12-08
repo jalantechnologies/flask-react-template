@@ -46,10 +46,10 @@ class AuditLogRepository:
 
     collection_name = AuditLogModel.get_collection_name()
 
-    _collection: ClassVar[Optional[Collection]] = None
+    _collection: ClassVar[Optional[Collection[StoredDocument]]] = None
 
     @classmethod
-    def collection(cls) -> Collection:
+    def collection(cls) -> Collection[StoredDocument]:
         if cls._collection is None:
             database = ApplicationRepositoryClient.get_client().get_database()
             collection = database[cls.collection_name]
@@ -58,7 +58,7 @@ class AuditLogRepository:
         return cls._collection
 
     @classmethod
-    def _init_collection(cls, collection: Collection) -> None:
+    def _init_collection(cls, collection: Collection[StoredDocument]) -> None:
         add_validation_command = {
             "collMod": cls.collection_name,
             "validator": AUDIT_LOG_VALIDATION_SCHEMA,

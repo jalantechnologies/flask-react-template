@@ -40,14 +40,14 @@ WORKDIR /build
 # Upgrade npm to fix bundled dependency vulnerabilities (glob, minimatch, tar CVEs)
 # npm 12.0.2 still bundles tar 7.5.19 (CVE-2026-73566), so replace that copy with the
 # fixed release and fail the build if the vulnerable version survives.
-RUN npm install -g npm@12.0.1 && \
-    npm install -g --prefix /tmp/tar-fix tar@7.5.21 && \
+RUN npm install -g npm@12.2.3 && \
+    npm install -g --prefix /tmp/tar-fix tar@7.5.24 && \
     TAR_DIR="$(npm root -g)/npm/node_modules/tar" && \
     rm -rf "$TAR_DIR" && \
     mkdir -p "$TAR_DIR" && \
     cp -R /tmp/tar-fix/lib/node_modules/tar/. "$TAR_DIR/" && \
     rm -rf /tmp/tar-fix && \
-    TAR_DIR="$TAR_DIR" node -e 'process.exit(require(process.env.TAR_DIR + "/package.json").version === "7.5.21" ? 0 : 1)'
+    TAR_DIR="$TAR_DIR" node -e 'process.exit(require(process.env.TAR_DIR + "/package.json").version === "7.5.24" ? 0 : 1)'
 
 # Stage the Node runtime at a fixed path so the runtime stage can COPY it without
 # depending on where this image happens to put global modules ("npm root -g"
