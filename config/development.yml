@@ -4,7 +4,6 @@ logger:
 
 accounts:
   token_signing_key: 'insecure-local-development-signing-key'
-  enable_bootstrap_tasks: true
   create_test_user_account: true
   test_user:
     first_name: 'Dev'
