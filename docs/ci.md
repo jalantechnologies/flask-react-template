@@ -86,12 +86,17 @@ documentation-only change does not need a preview either. To inherit this behavi
 deploy/preview job on the same signal — add the `changes` job to your workflow and give the deploy
 job `needs: changes` plus `if: needs.changes.outputs.doc_only == 'false'`, exactly as the checks
 below do. A docs-only pull request then deploys no preview and frees that slot for changes that need
-one.
+one. This repository's own `cd.yml` does not do this, so a documentation-only pull request here still
+deploys a preview.
 
 ## The checks
 
-Seven checks can appear on a pull request. Here's what each one does and how to get it green when it
-fails.
+Seven CI checks can appear on a pull request, besides the `changes` job described above. Here's what
+each one does and how to get it green when it fails.
+
+Deployment runs show up on the pull request too, and are not part of CI: the `deploy` job of `cd.yml`
+on every pull request that is not a draft, and the `clean` workflow when the pull request is closed.
+Both are described in [Deployment](deployment.md).
 
 ### `label`: title and labels
 

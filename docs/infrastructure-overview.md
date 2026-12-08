@@ -44,7 +44,7 @@ See [Deployment Architecture](deployment.md) for pod structure, worker scaling, 
 
 Every pull request triggers two independent workflow groups via **GitHub Actions**:
 
-- **CI** — runs lint, SonarQube analysis, automated code review, and integration tests in parallel
+- **CI** — runs lint, automated code review, security scans, backend and frontend tests, then SonarQube analysis once the tests finish
 - **CD** — builds the Docker image and deploys to the PR's preview environment (~3–4 min)
 
 Merging to `main` triggers production and permanent-preview deployments automatically.

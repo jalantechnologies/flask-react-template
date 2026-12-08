@@ -141,20 +141,24 @@ graph TB
     Start --> CD[CD Workflow<br/>Build & Deploy]
     Start --> Label[PR Labeler<br/>Auto-label]
 
-    CI --> Lint[ci/lint<br/>~30s]
-    CI --> Sonar[ci/sonarqube<br/>~60s]
-    CI --> Review[ci/review<br/>~90s]
-    CI --> TestBackend[ci/test-backend<br/>~1 min]
-    CI --> TestFrontend[ci/test-frontend<br/>~1 min]
+    CI --> Changes[ci/changes]
+    CI --> Lint[ci/lint]
+    CI --> Review[ci/codereview]
+
+    Changes --> TestBackend[ci/test-backend]
+    Changes --> TestFrontend[ci/test-frontend]
+    Changes --> Scan[ci/scan]
+
+    TestBackend --> Sonar[ci/sonarqube]
+    TestFrontend --> Sonar
 
     CD --> Deploy[cd/deploy<br/>~3-4 min<br/>builds + deploys]
 
     Label --> End([Complete])
     Lint --> End
-    Sonar --> End
     Review --> End
-    TestBackend --> End
-    TestFrontend --> End
+    Scan --> End
+    Sonar --> End
     Deploy --> End
 
     style CI fill:#e1f5ff
@@ -171,13 +175,17 @@ Runs on every PR open, edit, or synchronize event:
 
 ### CI Workflow (Code Quality & Testing)
 
-All jobs run in parallel and independently:
+`changes`, `lint` and `codereview` start together. `test-backend`, `test-frontend` and `scan` wait for `changes`, and `sonarqube` waits for both test jobs. On a documentation-only pull request the two test jobs, `scan` and `sonarqube` are skipped.
 
-1. **ci/lint** (~30s) - ESLint and Markdown checks for code style and potential errors
-2. **ci/sonarqube** (~60s) - Code quality metrics, complexity, and code smells
-3. **ci/review** (~90s) - Automated code review (placeholder for future AI-powered review)
-4. **ci/test-backend** (~1 min) - Backend integration tests using docker-compose
-5. **ci/test-frontend** (~1 min) - Frontend Vitest suite on Node, no backing services
+1. **ci/changes** - Detects whether the pull request only touches documentation
+2. **ci/lint** - Linting and format checks for Python, TypeScript and Markdown
+3. **ci/codereview** - Automated AI code review
+4. **ci/test-backend** - Backend integration tests using docker-compose
+5. **ci/test-frontend** - Frontend Vitest suite on Node, no backing services
+6. **ci/sonarqube** - Code quality analysis using the coverage from both test jobs
+7. **ci/scan** - Trivy and Checkov security scans
+
+See [Continuous Integration](ci.md) for what each check does.
 
 ### CD Workflow (Build & Deploy)
 
@@ -185,7 +193,7 @@ Single job that builds Docker image and deploys:
 
 1. **cd/deploy** (~3-4 min) - Builds Docker image and deploys to `<hash>.preview.platform.btr.group`
 
-**Note:** All CI checks are advisory and run independently. CD deploys regardless of CI status to enable fast iteration. Code merged to `main` should have passing CI checks from the PR.
+**Note:** CI and CD run independently. CD deploys regardless of CI status to enable fast iteration. Code merged to `main` should have passing CI checks from the PR.
 
 ---
 
