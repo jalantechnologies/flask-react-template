@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import {
   MemoryRouter,
@@ -8,7 +8,11 @@ import {
 } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AccountProvider, AuthProvider } from 'frontend/contexts';
+import {
+  AccountProvider,
+  AuthProvider,
+  useAuthContext,
+} from 'frontend/contexts';
 import { protectedRoutes } from 'frontend/routes/protected';
 import { publicRoutes } from 'frontend/routes/public';
 
@@ -42,6 +46,13 @@ const visit = (routeSet: RouteObject[], path: string) =>
       </AccountProvider>
     </AuthProvider>,
   );
+
+const SessionRoutes: React.FC = () => {
+  const { isUserAuthenticated } = useAuthContext();
+  const routeSet = isUserAuthenticated() ? protectedRoutes : publicRoutes;
+
+  return <RouteSet routeSet={routeSet as RouteObject[]} />;
+};
 
 const signIn = () => {
   localStorage.setItem(
@@ -91,6 +102,31 @@ describe('protected routes', () => {
     visit(protectedRoutes as RouteObject[], '/definitely-not-a-route');
 
     expect(await screen.findByTestId('notFoundContainer')).toBeInTheDocument();
+  });
+});
+
+describe('expired session', () => {
+  it('signs the user out and takes them to the login page', async () => {
+    signIn();
+    get.mockRejectedValue({
+      response: { data: { message: 'Token expired', code: 'ERR' } },
+    });
+
+    render(
+      <AuthProvider>
+        <AccountProvider>
+          <MemoryRouter initialEntries={['/about']}>
+            <LocationProbe />
+            <SessionRoutes />
+          </MemoryRouter>
+        </AccountProvider>
+      </AuthProvider>,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByTestId('pathname')).toHaveTextContent(/^\/login$/),
+    );
+    expect(localStorage.getItem('access-token')).toBeNull();
   });
 });
 
