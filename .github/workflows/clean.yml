@@ -12,6 +12,7 @@ permissions:
 
 jobs:
   clean:
+    if: github.actor != 'dependabot[bot]'
     uses: jalantechnologies/github-ci/.github/workflows/clean.yml@bfd4de0389998c7265293c4ea1cb67a668a418b4
     concurrency:
       group: cd-preview-pr-${{ github.event.pull_request.number }}
