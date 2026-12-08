@@ -1,4 +1,5 @@
 import os
+import threading
 import urllib.parse
 from typing import ClassVar, Optional
 
@@ -12,6 +13,8 @@ from modules.core.logger.logger import Logger
 
 class ApplicationRepositoryClient:
     _client: Optional[MongoClient[StoredDocument]] = None
+    _owner_pid: Optional[int] = None
+    _lock = threading.Lock()
 
     # TLS on the MongoDB connection is only enforced outside local development and the test suite,
     # where plaintext traffic to a loopback Mongo is expected.
@@ -22,23 +25,46 @@ class ApplicationRepositoryClient:
         connection_caching = ConfigService[bool].get_value(key="mongodb.connection_caching")
 
         if connection_caching:
-            if cls._client is None:
-                cls._client = cls._create_client()
+            current_pid = os.getpid()
 
-            return cls._client
+            with cls._lock:
+                client = cls._client
+                if client is None or cls._owner_pid != current_pid:
+                    client = cls._replace_client(current_pid)
+                return client
 
         else:
             return cls._create_client()
 
     @classmethod
+    def _replace_client(cls, current_pid: int) -> MongoClient[StoredDocument]:
+        client = cls._create_client()
+        cls._client = client
+        cls._owner_pid = current_pid
+        return client
+
+    @classmethod
     def _create_client(cls) -> MongoClient[StoredDocument]:
         connection_uri = ConfigService[str].get_value(key="mongodb.uri")
         cls._warn_if_uri_lacks_tls(connection_uri)
-        Logger.info(message=f"connecting to database - {connection_uri}")
+        target = cls._describe_target(connection_uri)
+        Logger.info(message=f"connecting to database - {target}")
         client: MongoClient[StoredDocument] = MongoClient(connection_uri, server_api=ServerApi("1"))
-        Logger.info(message=f"connected to database - {connection_uri}")
+        Logger.info(message=f"connected to database - {target}")
 
         return client
+
+    @staticmethod
+    def _describe_target(connection_uri: str) -> str:
+        parsed = urllib.parse.urlsplit(connection_uri)
+        if parsed.scheme not in ("mongodb", "mongodb+srv"):
+            return "<unreadable>"
+
+        if "@" in f"{parsed.path}{parsed.query}{parsed.fragment}":
+            return f"{parsed.scheme}://<unreadable>"
+
+        hosts = parsed.netloc.rpartition("@")[2]
+        return f"{parsed.scheme}://{hosts}{parsed.path}"
 
     @classmethod
     def _warn_if_uri_lacks_tls(cls, connection_uri: str) -> None:

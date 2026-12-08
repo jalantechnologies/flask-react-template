@@ -1,3 +1,4 @@
+import os
 from typing import ClassVar, Optional
 
 from pymongo import ASCENDING
@@ -47,14 +48,17 @@ class AuditLogRepository:
     collection_name = AuditLogModel.get_collection_name()
 
     _collection: ClassVar[Optional[Collection[StoredDocument]]] = None
+    _collection_owner_pid: ClassVar[Optional[int]] = None
 
     @classmethod
     def collection(cls) -> Collection[StoredDocument]:
-        if cls._collection is None:
+        current_pid = os.getpid()
+        if cls._collection is None or cls._collection_owner_pid != current_pid:
             database = ApplicationRepositoryClient.get_client().get_database()
             collection = database[cls.collection_name]
             cls._init_collection(collection)
             cls._collection = collection
+            cls._collection_owner_pid = current_pid
         return cls._collection
 
     @classmethod

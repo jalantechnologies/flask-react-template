@@ -1,5 +1,8 @@
 import os
+import tempfile
+from pathlib import Path
 from typing import Callable
+from unittest.mock import patch
 
 from modules.core.config.internal.config_files.custom_env_config_file import CustomEnvConfig
 from modules.core.config.internal.config_utils import ConfigUtil
@@ -100,3 +103,13 @@ class TestCustomEnvConfig(BaseTestConfig):
             os.environ.pop(self.UNSET_ENV_VAR, None)
 
         assert overrides["parent"] == {"child": "child-value"}
+
+    def test_list_format_reads_the_mounted_secret_file(self) -> None:
+        with tempfile.TemporaryDirectory() as secrets_dir:
+            Path(secrets_dir, self.UNSET_ENV_VAR).write_text("first,second\n", encoding="utf-8")
+            with patch.object(CustomEnvConfig, "SECRETS_DIR", secrets_dir):
+                overrides = CustomEnvConfig._apply_environment_overrides(
+                    {"keys": {"__name": self.UNSET_ENV_VAR, "__format": "list"}}
+                )
+
+        assert overrides["keys"] == ["first", "second"]

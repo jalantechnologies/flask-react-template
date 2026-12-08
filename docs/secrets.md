@@ -10,12 +10,12 @@ Secrets stored in Doppler are automatically injected into the app at runtime and
 1. **Sign in to Doppler**  
    Log in at https://dashboard.doppler.com with the [Platform team's credentials](https://teams.microsoft.com/l/entity/1c256a65-83a6-4b5c-9ccf-78f8afb6f1e8/_djb2_msteams_prefix_384094637?context=%7B%22channelId%22%3A%2219%3A08e4a50edf634281a15e27fa7ca99fef%40thread.tacv2%22%7D&tenantId=79836b2a-53cc-4854-81b4-ba2d7c9f2726).
 
-2. **Select the _flask-react-template_ project**  
-   The `flask-react-template` project centralizes secrets for the full stack (frontend + backend).
+2. **Select the _flask-react-app_ project**  
+   The `flask-react-app` project centralizes secrets for the full stack (frontend + backend).
 
 3. **Choose an environment**
-   - **preview** – Preview environment configuration.
-   - **production** – Production environment configuration.
+   - **preview** – Used by PR preview builds and the permanent preview.
+   - **production** – Live environment.
 
 4. **Add or edit secrets**
    - Click **“Secrets”** → **“Add Secret”**.
@@ -56,14 +56,14 @@ demo:
 Supported `__format` values are `boolean`, `number`, and `list`. A `list` value is split on commas with
 surrounding whitespace trimmed and empty entries dropped, so `a, b ,` becomes `['a', 'b']`.
 
-_Empty or unset secrets are ignored and fallback to the value defined in the corresponding YAML config._
+_Unset secrets fall back to the value in the YAML config. A secret that exists but is empty overrides it with an empty value._
 
 ---
 
 ## Best Practices
 
 - **Never** commit secrets to the repository.
-- **production** secrets should be tightly controlled.
+- Use **preview** for testing; **production** secrets should be tightly controlled.
 - Remove deprecated keys promptly to avoid confusion.
 - If you add a new mapping in `custom-environment-variables.yml`, remember to create the matching secret in Doppler for every active environment.
 

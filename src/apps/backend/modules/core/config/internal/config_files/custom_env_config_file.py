@@ -42,24 +42,23 @@ class CustomEnvConfig:
             resolved = CustomEnvConfig._search_and_replace_dict_value_with_env(value)
             return None if resolved == {} else resolved
 
-        env_value = CustomEnvConfig._search_and_get_str_value_from_env(value)
-        if env_value is not None:
-            return env_value
-
-        return ConfigUtil.read_value_from_file(f"{CustomEnvConfig.SECRETS_DIR}/{value}")
+        return CustomEnvConfig._read_env_or_secret_file(value)
 
     @staticmethod
     def _search_and_replace_dict_value_with_env(value: dict[str, Any]) -> Any:
         if "__name" in value:
-            env_var_name = value["__name"]
-            env_var_value = os.getenv(env_var_name)
+            env_var_value = CustomEnvConfig._read_env_or_secret_file(value["__name"])
             value_format = value.get("__format")
             return CustomEnvConfig._parse_value(env_var_value, value_format) if value_format else env_var_value
         return CustomEnvConfig._apply_environment_overrides(value)
 
     @staticmethod
-    def _search_and_get_str_value_from_env(key: str) -> Optional[str]:
-        return os.getenv(key)
+    def _read_env_or_secret_file(name: str) -> Optional[str]:
+        env_value = os.getenv(name)
+        if env_value is not None:
+            return env_value
+
+        return ConfigUtil.read_value_from_file(f"{CustomEnvConfig.SECRETS_DIR}/{name}")
 
     @staticmethod
     def _parse_value(value: Optional[str], value_format: str) -> int | float | bool | list[str] | None:

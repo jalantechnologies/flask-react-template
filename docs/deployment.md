@@ -1,7 +1,5 @@
 # Deployment Architecture
 
-> **Note:** No hosted environments are currently deployed. The Kubernetes manifests under `lib/kube/` are retained; this document describes the deployment architecture they define.
-
 Flask-React-Template uses a Kubernetes-based deployment strategy for preview and production environments.
 
 ---
@@ -17,6 +15,7 @@ Each pull request triggers a temporary, isolated environment with:
 - **Worker Pod** – Runs:
   - Celery workers (background job processing)
   - Celery beat scheduler (cron jobs)
+  - Flower (workers dashboard)
 
 - **Redis Pod** – Runs:
   - Redis server (message broker for workers)
@@ -25,18 +24,19 @@ This ensures every PR runs independently with full async job processing capabili
 
 ### Database
 
-- A **MongoDB** database is used for all environments
-- A **Redis** instance is deployed per environment for worker job queuing
+- **MongoDB**: preview and production use separate databases and users. Every PR preview and the permanent preview share the preview database.
+- **Redis**: each deployment gets its own instance for worker job queuing
 - All credentials are securely managed via [Doppler](https://www.doppler.com/)
 
 ### Environment Configuration
 
-The worker pods require the following environment variables to be set:
+Worker pods read the same Doppler secrets as the web pods, mounted as files in `/opt/app/secrets`. The deployment YAML also sets these environment variables, which take precedence over a secret of the same name:
 
-- `CELERY_BROKER_URL` - Set automatically in deployment (points to `$KUBE_APP-redis:6379/0`)
-- `CELERY_RESULT_BACKEND` - Set automatically in deployment (points to `$KUBE_APP-redis:6379/0`)
+- `APP_ENV`
+- `CELERY_BROKER_URL` and `CELERY_RESULT_BACKEND`, both `redis://$KUBE_APP-redis:6379/0`
+- `HEALTH_CHECK_URL` on the Celery worker container, `http://$KUBE_APP-service:8080/api/`
 
-These are configured in the deployment YAML files and reference the Redis service deployed alongside the workers. No manual Doppler configuration is required for these variables.
+`lib/kube/shared/health-check-network-policy.yaml` lets the worker pod reach its own web pods on port 8080 for the health check job.
 
 ---
 
@@ -45,11 +45,11 @@ These are configured in the deployment YAML files and reference the Redis servic
 ```
                 ┌─────────────────────────────┐
                 │    GitHub PR (Preview URL)  │
-                │   e.g., pr-123.example.com  │
+                │   <hash>.preview.<domain>   │
                 └─────────────┬───────────────┘
                               │
          ┌────────────────────┴────────────────────┐
-         │       Kubernetes Namespace (pr-123)     │
+         │   Namespace: flask-react-app-preview    │
          └────────────────────┬────────────────────┘
                               |
    ┌──────────────────────────┼──────────────────────────┐
@@ -65,6 +65,7 @@ These are configured in the deployment YAML files and reference the Redis servic
    │     │    Worker Pod      │                │         │
    │     │  - Celery Worker   │◄───────────────┤         │
    │     │  - Celery Beat     │   Job Queue    │         │
+   │     │  - Flower          │                │         │
    │     └────────────────────┘                │         │
    │                                           │         │
    │     ┌────────────────────┐                │         │
@@ -79,83 +80,80 @@ These are configured in the deployment YAML files and reference the Redis servic
 
 ## Worker Scaling
 
-Workers can be scaled independently from the web application, allowing you to handle high async workload without scaling the frontend/backend.
+Workers run in their own deployment, separate from the web application.
 
-### Preview Environment
+| Environment | Replicas | Worker concurrency |
+| ----------- | -------- | ------------------ |
+| Preview     | 1        | 2                  |
+| Production  | 1        | 8                  |
 
-```yaml
-# Default: 1 worker replica with 8 concurrency
-replicas: 1
-concurrency: 8
-```
-
-### Production Environment
-
-```yaml
-# Default: 3 worker replicas with 8 concurrency each
-replicas: 3
-concurrency: 8
-```
+Production also has a HorizontalPodAutoscaler (`lib/kube/production/worker-hpa.yaml`) for 1 to 5 replicas at 80% CPU. It needs metrics-server to read CPU usage. The cluster does not run metrics-server, so the autoscaler does not scale on load.
 
 ### Manual Scaling
 
-Scale workers independently:
+Every worker replica also runs a Celery beat scheduler, and RedBeat's lock is off (`redbeat_lock_key=None`). With more than one replica a cron job can be queued more than once, whether the replicas come from `kubectl scale` or from the autoscaler.
+
+Deployment names carry a per-branch hash, so list them first with `kubectl get deployments -n <namespace>`:
 
 ```bash
-# Scale preview workers
-kubectl scale deployment flask-react-template-preview-worker-deployment --replicas=5 -n flask-react-template-preview
-
-# Scale production workers
-kubectl scale deployment flask-react-template-production-worker-deployment --replicas=10 -n flask-react-template-production
+kubectl scale deployment flask-react-app-preview-<hash>-worker-deployment --replicas=3 -n flask-react-app-preview
+kubectl scale deployment flask-react-app-production-<hash>-worker-deployment --replicas=3 -n flask-react-app-production
 ```
 
-### Resource Allocation
+A manual count lasts until the next deploy, which applies `replicas: 1`.
 
-**Preview:**
+### Resource Requests and Limits
 
-- Worker: 200m CPU (request), 512Mi memory (request)
-- Beat: 50m CPU (request), 128Mi memory (request)
-- Redis: 50m CPU (request), 128Mi memory (request)
-
-**Production:**
-
-- Worker: 500m CPU (request), 1Gi memory (request)
-- Beat: 50m CPU (request), 128Mi memory (request)
-- Redis: 100m CPU (request), 256Mi memory (request)
+| Container     | Preview requests | Preview limits | Production requests | Production limits |
+| ------------- | ---------------- | -------------- | ------------------- | ----------------- |
+| Celery worker | 100m, 256Mi      | 500m, 512Mi    | 500m, 1Gi           | 2000m, 2Gi        |
+| Celery beat   | 50m, 128Mi       | 200m, 256Mi    | 50m, 128Mi          | 200m, 256Mi       |
+| Flower        | 50m, 128Mi       | 200m, 256Mi    | 100m, 256Mi         | 500m, 512Mi       |
+| Redis         | 50m, 128Mi       | 200m, 512Mi    | 100m, 256Mi         | 500m, 1Gi         |
 
 ---
 
 # CI/CD Pipeline
 
-This project uses **GitHub Actions** for continuous integration, with reusable building blocks from [github-ci](https://github.com/jalantechnologies/github-ci).
+This project uses **GitHub Actions** for continuous integration and deployment on **Kubernetes**, using workflows defined in [github-ci](https://github.com/jalantechnologies/github-ci).
 
 ---
 
-## CI Pipeline Structure
+## CI/CD Pipeline Structure
 
-When you open or update a pull request, CI workflows run independently:
+When you open or update a pull request, CI and CD workflows run independently:
 
 ```mermaid
 graph TB
     Start([PR Opened/Updated])
 
     Start --> CI[CI Workflow<br/>Code Quality & Testing]
+    Start --> CD[CD Workflow<br/>Build & Deploy]
     Start --> Label[PR Labeler<br/>Auto-label]
 
-    CI --> Lint[ci/lint<br/>~30s]
-    CI --> Sonar[ci/sonarqube<br/>~60s]
-    CI --> Review[ci/review<br/>~90s]
-    CI --> TestBackend[ci/test-backend<br/>~1 min]
-    CI --> TestFrontend[ci/test-frontend<br/>~1 min]
+    CI --> Changes[ci/changes]
+    CI --> Lint[ci/lint]
+    CI --> Review[ci/codereview]
+
+    Changes --> TestBackend[ci/test-backend]
+    Changes --> TestFrontend[ci/test-frontend]
+    Changes --> Scan[ci/scan]
+
+    TestBackend --> Sonar[ci/sonarqube]
+    TestFrontend --> Sonar
+
+    CD --> Deploy[cd/deploy<br/>~3-4 min<br/>builds + deploys]
 
     Label --> End([Complete])
     Lint --> End
-    Sonar --> End
     Review --> End
-    TestBackend --> End
-    TestFrontend --> End
+    Scan --> End
+    Sonar --> End
+    Deploy --> End
 
     style CI fill:#e1f5ff
+    style CD fill:#fff4e1
+    style Deploy fill:#d4edda
     style Label fill:#f0e6ff
 ```
 
@@ -167,22 +165,44 @@ Runs on every PR open, edit, or synchronize event:
 
 ### CI Workflow (Code Quality & Testing)
 
-All jobs run in parallel and independently:
+`changes`, `lint` and `codereview` start together. `test-backend`, `test-frontend` and `scan` wait for `changes`, and `sonarqube` waits for both test jobs. On a documentation-only pull request the two test jobs, `scan` and `sonarqube` are skipped.
 
-1. **ci/lint** (~30s) - ESLint and Markdown checks for code style and potential errors
-2. **ci/sonarqube** (~60s) - Code quality metrics, complexity, and code smells
-3. **ci/review** (~90s) - Automated code review (placeholder for future AI-powered review)
-4. **ci/test-backend** (~1 min) - Backend integration tests using docker-compose
-5. **ci/test-frontend** (~1 min) - Frontend Vitest suite on Node, no backing services
+1. **ci/changes** - Detects whether the pull request only touches documentation
+2. **ci/lint** - Linting and format checks for Python, TypeScript and Markdown
+3. **ci/codereview** - Automated AI code review
+4. **ci/test-backend** - Backend integration tests using docker-compose
+5. **ci/test-frontend** - Frontend Vitest suite on Node, no backing services
+6. **ci/sonarqube** - Code quality analysis using the coverage from both test jobs
+7. **ci/scan** - Trivy and Checkov security scans
 
-**Note:** All CI checks are advisory and run independently. Code merged to `main` should have passing CI checks from the PR.
+See [Continuous Integration](ci.md) for what each check does.
+
+### CD Workflow (Build & Deploy)
+
+Single job that builds Docker image and deploys:
+
+1. **cd/deploy** (~3-4 min) - Builds Docker image and deploys to `<hash>.preview.platform.btr.group`
+
+**Note:** All CI checks are advisory. CD does not wait for them and deploys regardless of CI status to enable fast iteration. Code merged to `main` should have passing CI checks from the PR.
 
 ---
 
 ## Deployment Workflows
 
-Deploy workflows are not included in this repository — no environment is deployed from it. The Kubernetes manifests under `lib/kube/` define the preview and production environments described above; when deploying an application created from this template, wire them up with the reusable deploy workflows from [github-ci](https://github.com/jalantechnologies/github-ci).
+### CD Workflows
+
+- **cd** - Deploys preview environment for each PR (`cd/deploy`)
+- **cd_production** - Deploys to production when code is merged to `main` (`cd_production/deploy`)
+- **cd_permanent_preview** - Updates permanent preview when `main` changes (`cd_permanent_preview/deploy`)
 
 ### PR Automation Workflows
 
 - **pr-labeler** - Auto-labels PRs based on semantic title prefix (`feat:`, `fix:`, `docs:`, etc.)
+
+### Cleanup Workflows
+
+- **clean** - Automatically removes preview environment when PR is closed, including its priority classes, TLS certificate and TLS secret
+
+The permanent preview adds one priority class per deployment and nothing deletes them: older ReplicaSets name them, so a rollback needs them.
+
+All credentials and secrets are securely managed via GitHub secrets and environment variables. Deployments use [github-ci](https://github.com/jalantechnologies/github-ci) actions and its cleanup workflow, each pinned to a commit.

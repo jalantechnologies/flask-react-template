@@ -18,5 +18,5 @@ export const AppRoutes = () => {
     [authenticated],
   );
 
-  return <RouterProvider router={router} />;
+  return <RouterProvider key={String(authenticated)} router={router} />;
 };

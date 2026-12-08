@@ -1,0 +1,44 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: $KUBE_APP-allow-worker-egress-to-web
+  namespace: $KUBE_NS
+  labels:
+    app: $KUBE_APP
+spec:
+  podSelector:
+    matchLabels:
+      app: $KUBE_APP-worker
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app: $KUBE_APP
+      ports:
+        - protocol: TCP
+          port: 8080
+
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: $KUBE_APP-allow-web-ingress-from-worker
+  namespace: $KUBE_NS
+  labels:
+    app: $KUBE_APP
+spec:
+  podSelector:
+    matchLabels:
+      app: $KUBE_APP
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: $KUBE_APP-worker
+      ports:
+        - protocol: TCP
+          port: 8080

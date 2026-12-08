@@ -2,7 +2,7 @@
 
 > ⚠️ **Warning:** Running scripts directly in the production environment can impact live users. Use this guide responsibly and with proper approvals.
 
-This guide explains how to manually execute cron scripts inside the Kubernetes cluster for production when debugging or applying urgent fixes.
+This guide explains how to manually execute scripts inside the Kubernetes cluster for production when debugging or applying urgent fixes.
 
 ---
 
@@ -71,7 +71,7 @@ doctl version
 kubectl version --client
 ```
 
-> ✅ Make sure both `doctl` and `kubectl` are accessible in your terminal before proceeding with production deployment steps.
+> ✅ Make sure both `doctl` and `kubectl` are accessible in your terminal before proceeding with preview or production deployment steps.
 
 ---
 
@@ -92,19 +92,18 @@ kubectl version --client
 
 3. **Identify the pod** where your application is running:
    ```sh
-   kubectl get pods -n <production-namespace>
+   kubectl get pods -n flask-react-app-production
    ```
 4. **Open a shell session in the pod**:
 
 ```sh
-kubectl exec -it <pod-name> -n <production-namespace> -- /bin/bash
+kubectl exec -it <pod-name> -n flask-react-app-production -- /bin/bash
 ```
 
-5. **After entering the pod, you can run scripts like**:
+5. **After entering the web pod, run a script from `src/apps/backend/scripts` by name, without `.py`**:
 
 ```sh
-npm run run:change-booking-appointment-status
-npm run run:send-appointment-reminder
+npm run script --file=my_worker_script
 ```
 
 6. **Exit the pod shell when done**:
@@ -116,5 +115,5 @@ exit
 ## Best Practices
 
 - Always double-check that you are in the correct production namespace.
-- Only run scripts after validating the impact, ideally in a local development environment first.
+- Only run scripts after validating the impact, ideally in preview first.
 - Avoid running scripts that mutate critical state during peak traffic unless absolutely necessary.
