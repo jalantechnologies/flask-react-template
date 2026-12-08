@@ -8,41 +8,39 @@ When you deploy to a Kubernetes cluster, cert-manager needs to verify domain own
 
 ## Required DNS Records
 
-For an application named `<app>` deployed at domain `<domain>` (e.g., app `operate-demo` at domain `bettrsw.com`), create the following A records pointing to your **nginx ingress LoadBalancer IP**:
+Create these A records, all pointing to your **nginx ingress LoadBalancer IP**. They are the hostnames this repository deploys to:
 
-| Record Name                                  | Type | Purpose                                |
-| -------------------------------------------- | ---- | -------------------------------------- |
-| `<app>.<domain>`                             | A    | Main application URL                   |
-| `workers-dashboard.<app>.<domain>`           | A    | Workers dashboard (Temporal/Celery UI) |
-| `preview.<app>.<domain>`                     | A    | Permanent preview environment          |
-| `*.preview.<app>.<domain>`                   | A    | Per-PR preview environments            |
-| `workers-dashboard.preview.<app>.<domain>`   | A    | Preview workers dashboard              |
-| `*.workers-dashboard.preview.<app>.<domain>` | A    | Per-PR workers dashboards              |
+| Record Name                                                         | Type | Purpose                             |
+| ------------------------------------------------------------------- | ---- | ----------------------------------- |
+| `flask-react-template.platform.btr.group`                           | A    | Production                          |
+| `workers-dashboard.flask-react-template.platform.btr.group`         | A    | Production workers dashboard        |
+| `preview.flask-react-template.platform.btr.group`                   | A    | Permanent preview                   |
+| `preview.workers-dashboard.flask-react-template.platform.btr.group` | A    | Permanent preview workers dashboard |
+| `*.preview.platform.btr.group`                                      | A    | Per-PR previews                     |
+| `*.workers-dashboard.preview.platform.btr.group`                    | A    | Per-PR preview workers dashboards   |
 
-> **Important:** Wildcard records (`*.preview.<app>.<domain>`) do NOT cover the apex name (`preview.<app>.<domain>`). You must add both explicitly.
+## Where the Hostnames Come From
 
-## Example
+The web hostname is the `app_hostname` input in `cd.yml`, `production.yml` and `permanent_preview.yml`. For per-PR previews it is `<hash>.preview.platform.btr.group`, where `<hash>` is generated from the pull request number.
 
-For app `operate-demo` at domain `bettrsw.com` with LoadBalancer IP `203.0.113.50`:
+The [github-ci deploy script](https://github.com/jalantechnologies/github-ci/blob/main/lib/kube/deploy.sh) derives the workers dashboard hostname from it:
 
-```
-operate-demo.bettrsw.com                                    A  203.0.113.50
-workers-dashboard.operate-demo.bettrsw.com                  A  203.0.113.50
-preview.operate-demo.bettrsw.com                            A  203.0.113.50
-*.preview.operate-demo.bettrsw.com                          A  203.0.113.50
-workers-dashboard.preview.operate-demo.bettrsw.com          A  203.0.113.50
-*.workers-dashboard.preview.operate-demo.bettrsw.com        A  203.0.113.50
-```
+- If the hostname contains `preview`, `workers-dashboard` is inserted after the first label (`preview.<rest>` becomes `preview.workers-dashboard.<rest>`).
+- Otherwise `workers-dashboard.` is added in front.
+
+If you change `app_hostname` for your own application, change the records to match.
+
+> **Important:** A wildcard record (`*.preview.<domain>`) does NOT cover the name itself (`preview.<domain>`). Add every name you deploy to.
 
 ## How to Find Your LoadBalancer IP
 
 ### Option 1: kubectl get service
 
 ```bash
-kubectl get svc -n ingress-nginx
+kubectl get svc -A | grep LoadBalancer
 ```
 
-Look for the `EXTERNAL-IP` of the `ingress-nginx-controller` service.
+Look for the `EXTERNAL-IP` of the nginx ingress controller service. Its namespace depends on how the controller was installed, for example `ingress-nginx` or `default`.
 
 ### Option 2: kubectl get ingress
 
@@ -63,14 +61,15 @@ Check the `ADDRESS` column for any ingress resource.
 After adding DNS records, verify they're resolving correctly:
 
 ```bash
-# Check main domain
-dig +short <app>.<domain>
+# Check production
+dig +short flask-react-template.platform.btr.group
 
-# Check preview domain
-dig +short preview.<app>.<domain>
+# Check permanent preview
+dig +short preview.flask-react-template.platform.btr.group
 
-# Check wildcard
-dig +short pr-123.preview.<app>.<domain>
+# Check the per-PR wildcards (any label works)
+dig +short test.preview.platform.btr.group
+dig +short test.workers-dashboard.preview.platform.btr.group
 ```
 
 All should return your LoadBalancer IP.
