@@ -44,6 +44,7 @@ class TestGivenAUriWithCredentials:
         ("mongodb://app-user:sec/ret@localhost:27017/app-db", "mongodb://<unreadable>"),
         ("mongodb://app-user:sec?ret@localhost:27017/app-db", "mongodb://<unreadable>"),
         ("mongodb://app-user:sec#ret@localhost:27017/app-db", "mongodb://<unreadable>"),
+        ("app-user:secret@localhost:27017/app-db", "<unreadable>"),
     ],
 )
 def test_target_description_never_carries_credentials(connection_uri: str, expected_target: str) -> None:

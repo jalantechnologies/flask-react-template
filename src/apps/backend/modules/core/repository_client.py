@@ -58,6 +58,10 @@ class ApplicationRepositoryClient:
     @staticmethod
     def _describe_target(connection_uri: str) -> str:
         parsed = urllib.parse.urlsplit(connection_uri)
+        # Without a Mongo scheme the parser can take the username for the scheme.
+        if parsed.scheme not in ("mongodb", "mongodb+srv"):
+            return "<unreadable>"
+
         # An "@" past the host part means an unencoded password was split apart, so none of it is safe to log.
         if "@" in f"{parsed.path}{parsed.query}{parsed.fragment}":
             return f"{parsed.scheme}://<unreadable>"
