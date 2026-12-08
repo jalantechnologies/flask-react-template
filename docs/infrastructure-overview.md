@@ -15,7 +15,7 @@ For a full walkthrough, watch the video below.
 | **Kubernetes**     | Container orchestration — runs all workloads across environments         |
 | **Docker**         | Packages the application into a single image used for all environments   |
 | **GitHub Actions** | CI/CD pipelines — runs tests, linting, and deploys on every PR and merge |
-| **MongoDB**        | Primary database, shared across environments                             |
+| **MongoDB**        | Primary database, with separate databases and users per environment      |
 | **Redis**          | Message broker for Celery background workers                             |
 | **Celery**         | Async task queue and scheduler (beat) for background jobs                |
 | **Doppler**        | Secrets and environment variable management                              |

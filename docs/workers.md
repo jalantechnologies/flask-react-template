@@ -10,7 +10,7 @@ Workers run independently from the web server, allowing:
 
 - Async job processing (e.g., document parsing, data imports)
 - Scheduled/recurring tasks (e.g., health checks, data syncing)
-- Independent scaling (2 web pods, 20 worker pods)
+- Scaling workers separately from the web app
 
 ```
 ┌──────────┐      ┌───────┐      ┌────────────┐
@@ -290,7 +290,7 @@ Workers run in separate Kubernetes deployments from the web application:
 │  ┌─────────────┐  ┌─────────────────────────────┐ │
 │  │   Web Pod   │  │       Worker Pod            │ │
 │  │             │  │                             │ │
-│  │ - Flask API │  │ - Celery Worker (8 workers) │ │
+│  │ - Flask API │  │ - Celery Worker             │ │
 │  │ - React App │  │ - Celery Beat (scheduler)   │ │
 │  │             │  │ - Flower (monitoring)       │ │
 │  └─────────────┘  └─────────────────────────────┘ │
@@ -305,126 +305,35 @@ Workers run in separate Kubernetes deployments from the web application:
 └─────────────────────────────────────────────────┘
 ```
 
-### Environment Configuration
+### Replicas, Concurrency and Resources
 
-| Environment    | Worker Replicas | Concurrency | Resources           | Autoscaling |
-| -------------- | --------------- | ----------- | ------------------- | ----------- |
-| **Preview**    | 1               | 8           | 200m CPU, 512Mi RAM | No          |
-| **Production** | 1 (default)     | 8           | 500m CPU, 1Gi RAM   | HPA (1-5)   |
+See [Deployment Architecture](deployment.md#worker-scaling) for replicas, concurrency, resource requests and limits, and the effect of running more than one replica.
 
 ### Autoscaling (HPA)
 
-Production workers use **Horizontal Pod Autoscaler (HPA)** to automatically scale based on CPU utilization:
+`lib/kube/production/worker-hpa.yaml` defines a Horizontal Pod Autoscaler for production workers. Preview has none.
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                    HPA Scaling Behavior                         │
-│                                                                 │
-│  Idle          Light Load      Medium Load      Heavy Load      │
-│  1 pod    →    1 pod      →    2-3 pods    →    4-5 pods       │
-│                                                                 │
-│  CPU < 80%     CPU < 80%       CPU > 80%        CPU > 80%      │
-│                                 (scale up)      (max reached)   │
-└─────────────────────────────────────────────────────────────────┘
-```
+| Parameter                | Value |
+| ------------------------ | ----- |
+| `minReplicas`            | 1     |
+| `maxReplicas`            | 5     |
+| CPU target               | 80%   |
+| Scale up stabilisation   | 30s   |
+| Scale down stabilisation | 180s  |
 
-**HPA Configuration:**
+The autoscaler needs **metrics-server** to read CPU usage. The cluster does not run it, so the autoscaler does not scale on load, and `kubectl top` returns no data. With metrics-server installed, it adds or removes one pod at a time. Each worker pod includes Celery beat, so move beat to its own single-replica deployment before relying on more than one replica.
 
-| Parameter         | Value | Description                                     |
-| ----------------- | ----- | ----------------------------------------------- |
-| `minReplicas`     | 1     | Cost saving during idle periods                 |
-| `maxReplicas`     | 5     | Maximum pods for high load                      |
-| `targetCPU`       | 80%   | Scale up when CPU exceeds this threshold        |
-| `scaleUpWindow`   | 30s   | React quickly to load increases                 |
-| `scaleDownWindow` | 180s  | Wait 3 min before scaling down (shared cluster) |
+### Commands
 
-**How it works with DigitalOcean Cluster Autoscaler:**
-
-1. **Load increases** → HPA adds worker pods
-2. **Pods can't be scheduled** → DO Cluster Autoscaler adds nodes
-3. **Load decreases** → HPA removes worker pods (after 5 min)
-4. **Nodes underutilized** → DO Cluster Autoscaler removes nodes
-
-**Monitoring HPA:**
+Namespaces are `flask-react-app-preview` and `flask-react-app-production`. Resource names start with `flask-react-app-<environment>-<hash>`, where `<hash>` differs per branch, so list the deployments first:
 
 ```bash
-# Watch HPA status in real-time
-kubectl get hpa -n flask-react-template-production -w
-
-# Check HPA events and scaling decisions
-kubectl describe hpa flask-react-template-production-worker-hpa \
-  -n flask-react-template-production
-
-# View current metrics
-kubectl top pods -n flask-react-template-production
-```
-
-**Expected scaling behavior:**
-
-| Scenario                       | Replicas | Trigger                   |
-| ------------------------------ | -------- | ------------------------- |
-| Idle (template default)        | 1        | Health check every 10 min |
-| Light load (5-10 tasks/min)    | 1        | Single replica handles it |
-| Medium load (20-30 concurrent) | 2-3      | CPU exceeds 80%           |
-| Heavy load (50+ concurrent)    | 4-5      | Scales to max             |
-| Load drops                     | Gradual  | Waits 5 min, -1 pod/min   |
-
-### Manual Scaling
-
-For testing or temporary overrides, workers can be scaled manually:
-
-```bash
-# Preview environment (no HPA)
-kubectl scale deployment flask-react-template-preview-worker-deployment \
-  --replicas=5 -n flask-react-template-preview
-
-# Production environment (overrides HPA temporarily)
-kubectl scale deployment flask-react-template-production-worker-deployment \
-  --replicas=10 -n flask-react-template-production
-```
-
-> **Note:** Manual scaling in production is temporary. HPA will eventually adjust replicas back to match the target CPU utilization.
-
-### Tuning HPA for Production Applications
-
-When using this template for production applications, consider adjusting HPA settings:
-
-| App Type            | Recommended Changes                           |
-| ------------------- | --------------------------------------------- |
-| **Low traffic API** | Keep defaults (min:1, max:5, 80%)             |
-| **E-commerce**      | Increase max to 10, lower target to 60%       |
-| **Data processing** | Consider KEDA with queue-based scaling        |
-| **High traffic**    | Increase max, separate Beat to own deployment |
-
-Edit `lib/kube/production/worker-hpa.yaml` to adjust settings:
-
-```yaml
-spec:
-  minReplicas: 2 # Higher minimum for availability
-  maxReplicas: 10 # Higher maximum for traffic spikes
-  metrics:
-    - type: Resource
-      resource:
-        name: cpu
-        target:
-          averageUtilization: 60 # Lower threshold for faster scaling
-```
-
-### Resource Monitoring
-
-Monitor worker resource usage:
-
-```bash
-# Check pod resource usage
-kubectl top pods -n flask-react-template-production
-
-# View worker logs
-kubectl logs -f deployment/flask-react-template-production-worker-deployment \
-  -c celery-worker -n flask-react-template-production
-
-# Check Redis memory usage
-kubectl exec -it deployment/flask-react-template-production-redis-deployment \
-  -n flask-react-template-production -- redis-cli info memory
+kubectl get deployments -n flask-react-app-production
+kubectl get pods -n flask-react-app-production -l app=flask-react-app-production-<hash>-worker
+kubectl logs -f deployment/flask-react-app-production-<hash>-worker-deployment -c celery-worker -n flask-react-app-production
+kubectl logs -f deployment/flask-react-app-production-<hash>-worker-deployment -c celery-beat -n flask-react-app-production
+kubectl exec -it deployment/flask-react-app-production-<hash>-redis-deployment -n flask-react-app-production -- redis-cli info memory
+kubectl get hpa -n flask-react-app-production
 ```
 
 ## Configuration
@@ -454,36 +363,7 @@ task_queues = {
 
 Monitors application health every 10 minutes:
 
-```python
-# File: modules/core/jobs/health_check_job.py
-from typing import Any
-import requests
-from modules.core.common.types import AuditActor
-from modules.core.job import Job
-from modules.core.config.config_service import ConfigService
-from modules.core.logger.logger import Logger
-
-class HealthCheckJob(Job):
-    queue = "default"
-    max_retries = 1
-    cron_schedule = "*/10 * * * *"
-
-    @classmethod
-    def perform(cls, *args: Any, actor: AuditActor, **kwargs: Any) -> None:
-        health_check_url = ConfigService[str].get_value(
-            "worker.health_check_url",
-            default="http://localhost:8080/api/",
-        )
-
-        try:
-            res = requests.get(health_check_url, timeout=3)
-            if res.status_code == 200:
-                Logger.info(message="Backend is healthy")
-            else:
-                Logger.error(message=f"Backend is unhealthy: status {res.status_code}")
-        except Exception as e:
-            Logger.error(message=f"Backend is unhealthy: {e}")
-```
+The job is `modules/core/jobs/health_check_job.py`. It sends a GET request with a 3 second timeout to `worker.health_check_url` (`HEALTH_CHECK_URL`) and logs whether the backend is healthy. The value defaults to `http://localhost:8080/api/`. Deployed worker pods set it to their own web service.
 
 Usage:
 
@@ -693,7 +573,7 @@ For production, consider:
 - **Monitoring**: Track Redis memory usage, connection count
 - **Backups**: Regular Redis snapshots
 
-Already configured in `lib/kube/production/worker-deployment.yaml`.
+`lib/kube/production/worker-deployment.yaml` turns on AOF persistence and sets `maxmemory` to 512mb with the `allkeys-lru` policy. It sets up no monitoring or backups.
 
 ---
 
@@ -789,22 +669,9 @@ result = job.apply_async()
 
 ### Debugging Commands
 
+For a deployed environment, use the [commands](#commands) above. Against a local setup:
+
 ```bash
-# Check worker status
-kubectl get pods -l app=flask-react-template-worker
-
-# View worker logs
-kubectl logs -f deployment/flask-react-template-worker-deployment -c celery-worker
-
-# View beat scheduler logs
-kubectl logs -f deployment/flask-react-template-worker-deployment -c celery-beat
-
-# Connect to Redis
-kubectl exec -it deployment/flask-react-template-redis-deployment -- redis-cli
-
-# Scale workers
-kubectl scale deployment flask-react-template-worker-deployment --replicas=5
-
 # View active workers (CLI)
 celery -A worker_app inspect active
 
