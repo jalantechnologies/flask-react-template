@@ -211,6 +211,8 @@ Single job that builds Docker image and deploys:
 
 ### Cleanup Workflows
 
-- **clean** - Automatically removes preview environment when PR is closed
+- **clean** - Automatically removes preview environment when PR is closed, including its priority classes, TLS certificate and TLS secret
+
+The permanent preview adds one priority class per deployment and nothing deletes them: older ReplicaSets name them, so a rollback needs them.
 
 All credentials and secrets are securely managed via GitHub secrets and environment variables. Deployments use [github-ci](https://github.com/jalantechnologies/github-ci) actions and its cleanup workflow, each pinned to a commit.
