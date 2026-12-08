@@ -16,7 +16,7 @@ This project has three deployment environments that everyone can access:
 
 - **Preview (per PR)**
   - A temporary environment for testing the latest changes in each PR
-  - A unique URL is generated for every pull request (e.g. `https://<github_sha>.preview.platform.btr.group`).
+  - A unique URL is generated for every pull request (e.g. `https://<hash>.preview.platform.btr.group`).
 
 - **Permanent Preview**
   - Always reflects the latest `main` branch.

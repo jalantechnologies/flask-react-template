@@ -183,7 +183,7 @@ All jobs run in parallel and independently:
 
 Single job that builds Docker image and deploys:
 
-1. **cd/deploy** (~3-4 min) - Builds Docker image and deploys to `{pr-name}.preview.platform.btr.group`
+1. **cd/deploy** (~3-4 min) - Builds Docker image and deploys to `<hash>.preview.platform.btr.group`
 
 **Note:** All CI checks are advisory and run independently. CD deploys regardless of CI status to enable fast iteration. Code merged to `main` should have passing CI checks from the PR.
 
@@ -203,6 +203,6 @@ Single job that builds Docker image and deploys:
 
 ### Cleanup Workflows
 
-- **cleanup_pr** - Automatically removes preview environment when PR is closed
+- **clean** - Automatically removes preview environment when PR is closed
 
-All credentials and secrets are securely managed via GitHub secrets and environment variables. Deployments use github-ci v3.2.5 reusable workflows for Docker image building and Kubernetes deployment.
+All credentials and secrets are securely managed via GitHub secrets and environment variables. Deployments use [github-ci](https://github.com/jalantechnologies/github-ci) actions and its cleanup workflow, each pinned to a commit.
