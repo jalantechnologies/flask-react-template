@@ -16,7 +16,7 @@ export const ResetPassword: React.FC = () => {
     toast.success(
       'Your password has been successfully updated. Please login to continue.',
     );
-    navigate(routes.LOGIN);
+    void navigate(routes.LOGIN);
   };
 
   const onError = (error: AsyncError) => {

@@ -15,7 +15,7 @@ export const Signup: React.FC = () => {
     toast.success(
       'Your account has been successfully created. Please login to continue.',
     );
-    navigate(routes.LOGIN);
+    void navigate(routes.LOGIN);
   };
 
   const onError = (error: AsyncError) => {

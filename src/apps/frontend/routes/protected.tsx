@@ -38,7 +38,7 @@ const App = () => {
     getAccountDetails().catch((err: AsyncError) => {
       toast.error(err.message);
       logout();
-      navigate(routes.LOGIN);
+      void navigate(routes.LOGIN);
     });
   }, [getAccountDetails, logout, navigate]);
 

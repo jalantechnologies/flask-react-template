@@ -50,7 +50,7 @@ export const ForgotPassword: React.FC = () => {
     if (isResendEmailPage) {
       setIsResendEmailPage(false);
     } else {
-      navigate(routes.LOGIN);
+      void navigate(routes.LOGIN);
     }
   };
 

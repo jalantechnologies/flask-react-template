@@ -21,7 +21,7 @@ export const AppLayout: React.FC<PropsWithChildren> = ({ children }) => {
 
   const handleSignOut = () => {
     logout();
-    navigate(routes.LOGIN);
+    void navigate(routes.LOGIN);
   };
 
   return (

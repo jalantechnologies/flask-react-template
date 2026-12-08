@@ -57,7 +57,7 @@ const usePhoneLoginForm = ({
           }),
         );
         onSendOTPSuccess();
-        navigate(otpPageUrl);
+        void navigate(otpPageUrl);
       } catch (err) {
         onError(err as AsyncError);
       }

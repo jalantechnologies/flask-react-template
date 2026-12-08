@@ -56,7 +56,7 @@ const OTPForm: React.FC<OTPFormProps> = ({
 
   useEffect(() => {
     if (!phoneNumber || !countryCode) {
-      navigate(routes.LOGIN);
+      void navigate(routes.LOGIN);
     }
   }, [phoneNumber, countryCode, navigate]);
 

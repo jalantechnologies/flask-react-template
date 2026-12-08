@@ -26,7 +26,7 @@ export const OTPVerificationPage: React.FC = () => {
   const navigate = useNavigate();
 
   const onVerifyOTPSuccess = () => {
-    navigate(routes.DASHBOARD);
+    void navigate(routes.DASHBOARD);
   };
 
   const onResendOTPSuccess = () => {
@@ -41,7 +41,7 @@ export const OTPVerificationPage: React.FC = () => {
   };
 
   const handleBackButtonClick = () => {
-    navigate(routes.LOGIN);
+    void navigate(routes.LOGIN);
   };
 
   return (

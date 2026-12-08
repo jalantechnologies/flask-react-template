@@ -13,7 +13,7 @@ import { AsyncError } from 'frontend/types';
 export const Login: React.FC = () => {
   const navigate = useNavigate();
   const onSuccess = () => {
-    navigate(routes.DASHBOARD);
+    void navigate(routes.DASHBOARD);
   };
 
   const onError = (error: AsyncError) => {
