@@ -56,7 +56,7 @@ demo:
 Supported `__format` values are `boolean`, `number`, and `list`. A `list` value is split on commas with
 surrounding whitespace trimmed and empty entries dropped, so `a, b ,` becomes `['a', 'b']`.
 
-_Empty or unset secrets are ignored and fallback to the value defined in the corresponding YAML config._
+_Unset secrets fall back to the value in the YAML config. A secret that exists but is empty overrides it with an empty value._
 
 ---
 

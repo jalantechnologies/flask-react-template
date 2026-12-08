@@ -55,12 +55,15 @@ demo:
 - If the environment variable `MONGODB_URI` exists, it will override `mongodb.uri`.
 - If `INSPECTLET_KEY` is present, it will override `inspectlet.key`.
 - `DEMO_PORT` will be converted to a number before overriding `demo.port`.
-- Empty environment variables are ignored and do not affect the configuration.
+- Unset variables do not affect the configuration. A variable that is set but empty overrides it with an empty value.
+- Deployed pods get each secret as a file in `/opt/app/secrets`, named like the variable. The file is read
+  when the environment variable is not set.
 
 ## Available `__format` Types
 
 - `boolean`
 - `number`
+- `list` (comma separated)
 
 ## Configuration Precedence
 
