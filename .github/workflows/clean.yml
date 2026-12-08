@@ -14,7 +14,7 @@ jobs:
   clean:
     uses: jalantechnologies/github-ci/.github/workflows/clean.yml@bfd4de0389998c7265293c4ea1cb67a668a418b4
     concurrency:
-      group: ci-preview-pr-${{ github.event.pull_request.number }}
+      group: cd-preview-pr-${{ github.event.pull_request.number }}
       cancel-in-progress: true
     with:
       hosting_provider: ${{ vars.HOSTING_PROVIDER }}
