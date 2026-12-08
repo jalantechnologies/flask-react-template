@@ -5,12 +5,14 @@ on:
     branches:
       - main
 
+# Ensures production deployment has minimal read-only permissions for security
 permissions:
-  contents: read
-  id-token: write
+  contents: read # Read-only access to repo contents for safer workflows
+  id-token: write # Allow OIDC tokens for secure cloud authentication
 
 jobs:
   deploy:
+    # Skip version bump commits made by github-actions[bot]
     if: github.event.head_commit.author.name != 'github-actions[bot]'
     runs-on: ubuntu-latest
     concurrency:
