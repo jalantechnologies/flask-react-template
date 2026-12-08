@@ -19,6 +19,9 @@ class ConsoleLogger(BaseLogger):
 
         self._attach_handler(self.logger, console_handler)
 
+    def stop_propagating_to_root_logger(self) -> None:
+        self.logger.propagate = False
+
     def critical(self, *, message: str) -> None:
         self.logger.critical(msg=message)
 

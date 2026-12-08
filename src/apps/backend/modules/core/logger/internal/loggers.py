@@ -26,6 +26,11 @@ class Loggers:
                 Loggers.warn(message=f"logger.transports lists unknown transport '{logger_transport}'; ignoring it.")
 
     @staticmethod
+    def stop_propagating_to_root_logger() -> None:
+        for logger in Loggers._LOGGERS:
+            logger.stop_propagating_to_root_logger()
+
+    @staticmethod
     def info(*, message: str) -> None:
         for logger in Loggers._LOGGERS:
             logger.info(message=message)
