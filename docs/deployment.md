@@ -43,11 +43,11 @@ These are configured in the deployment YAML files and reference the Redis servic
 ```
                 ┌─────────────────────────────┐
                 │    GitHub PR (Preview URL)  │
-                │   e.g., pr-123.example.com  │
+                │   <hash>.preview.<domain>   │
                 └─────────────┬───────────────┘
                               │
          ┌────────────────────┴────────────────────┐
-         │       Kubernetes Namespace (pr-123)     │
+         │   Namespace: flask-react-app-preview    │
          └────────────────────┬────────────────────┘
                               |
    ┌──────────────────────────┼──────────────────────────┐
@@ -82,36 +82,36 @@ Workers can be scaled independently from the web application, allowing you to ha
 ### Preview Environment
 
 ```yaml
-# Default: 1 worker replica with 8 concurrency
+# Default: 1 worker replica with 2 concurrency
 replicas: 1
-concurrency: 8
+concurrency: 2
 ```
 
 ### Production Environment
 
 ```yaml
-# Default: 3 worker replicas with 8 concurrency each
-replicas: 3
+# Default: 1 worker replica with 8 concurrency, autoscaled on CPU from 1 to 5
+replicas: 1
 concurrency: 8
 ```
 
 ### Manual Scaling
 
-Scale workers independently:
+Scale workers independently. Deployment names carry a per-branch hash, so list them first with `kubectl get deployments -n <namespace>`:
 
 ```bash
 # Scale preview workers
-kubectl scale deployment flask-react-template-preview-worker-deployment --replicas=5 -n flask-react-template-preview
+kubectl scale deployment flask-react-app-preview-<hash>-worker-deployment --replicas=3 -n flask-react-app-preview
 
 # Scale production workers
-kubectl scale deployment flask-react-template-production-worker-deployment --replicas=10 -n flask-react-template-production
+kubectl scale deployment flask-react-app-production-<hash>-worker-deployment --replicas=5 -n flask-react-app-production
 ```
 
 ### Resource Allocation
 
 **Preview:**
 
-- Worker: 200m CPU (request), 512Mi memory (request)
+- Worker: 100m CPU (request), 256Mi memory (request)
 - Beat: 50m CPU (request), 128Mi memory (request)
 - Redis: 50m CPU (request), 128Mi memory (request)
 
