@@ -34,7 +34,7 @@ class TestGivenNoLoggerIsMounted:
 
 class TestGivenCeleryHasConfiguredItsRootLogger:
     class TestWhenTheSetupSignalFires:
-        def test_then_app_logs_no_longer_reach_the_root_logger(self) -> None:
+        def test_then_app_logs_stay_off_the_root_logger(self) -> None:
             importlib.reload(worker_app)
 
             after_setup_logger.send(

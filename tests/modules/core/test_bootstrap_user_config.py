@@ -14,7 +14,7 @@ class TestBootstrapUserConfig(BaseTestConfig):
     def test_development_resolves_its_test_user(self) -> None:
         self._assert_test_user("development", first_name="Dev", username="dev@example.com", password="devpassword")
 
-    def test_development_keeps_its_signing_key(self) -> None:
+    def test_development_resolves_its_signing_key(self) -> None:
         config = self._load_config("development")
 
         assert config.get("accounts.token_signing_key") == "insecure-local-development-signing-key"
