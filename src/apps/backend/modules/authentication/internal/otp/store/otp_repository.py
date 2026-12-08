@@ -35,7 +35,7 @@ class OTPRepository(ApplicationRepository[OTP, OTPQuery]):
     collection_name = OTPModel.get_collection_name()
 
     @classmethod
-    def on_init_collection(cls, collection: Collection) -> bool:
+    def on_init_collection(cls, collection: Collection[StoredDocument]) -> bool:
 
         collection.create_index("phone_number")
         add_validation_command = {

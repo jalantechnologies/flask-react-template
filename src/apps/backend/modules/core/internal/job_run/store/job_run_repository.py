@@ -29,7 +29,7 @@ class JobRunRepository(ApplicationRepository[JobRun, JobRunQuery]):
     collection_name = JobRunModel.get_collection_name()
 
     @classmethod
-    def on_init_collection(cls, collection: Collection) -> bool:
+    def on_init_collection(cls, collection: Collection[StoredDocument]) -> bool:
         collection.create_index([("job_name", ASCENDING), ("started_at", DESCENDING)], name="job_name_started_at_index")
         collection.create_index([("status", ASCENDING)], name="status_index")
 

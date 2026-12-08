@@ -41,7 +41,7 @@ class AccountRepository(ApplicationRepository[Account, AccountQuery]):
     collection_name = AccountModel.get_collection_name()
 
     @classmethod
-    def on_init_collection(cls, collection: Collection) -> bool:
+    def on_init_collection(cls, collection: Collection[StoredDocument]) -> bool:
         collection.create_index("username")
         cls._ensure_active_username_is_unique(collection)
         collection.create_index([("active", 1), ("phone_number", 1)], name="active_phone_number_index")
@@ -62,7 +62,7 @@ class AccountRepository(ApplicationRepository[Account, AccountQuery]):
         return True
 
     @classmethod
-    def _ensure_active_username_is_unique(cls, collection: Collection) -> None:
+    def _ensure_active_username_is_unique(cls, collection: Collection[StoredDocument]) -> None:
         try:
             collection.create_index(
                 [("active", 1), ("username", 1)],

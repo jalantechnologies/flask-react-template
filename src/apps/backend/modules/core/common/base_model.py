@@ -3,6 +3,7 @@ from typing import Any, Optional, Tuple
 
 from pymongo.cursor import Cursor
 
+from modules.core.base_model import StoredDocument
 from modules.core.common.types import PaginationParams, SortParams
 
 
@@ -31,7 +32,7 @@ class BaseModel:
         return pagination_params, skip, total_pages
 
     @staticmethod
-    def apply_sort_params(cursor: Cursor, sort_params: Optional[SortParams]) -> Cursor:
+    def apply_sort_params(cursor: Cursor[StoredDocument], sort_params: Optional[SortParams]) -> Cursor[StoredDocument]:
         if sort_params:
             return cursor.sort(
                 [

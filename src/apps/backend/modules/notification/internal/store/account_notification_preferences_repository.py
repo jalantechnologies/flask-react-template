@@ -44,7 +44,7 @@ class AccountNotificationPreferencesRepository(
     collection_name = AccountNotificationPreferencesModel.get_collection_name()
 
     @classmethod
-    def on_init_collection(cls, collection: Collection) -> bool:
+    def on_init_collection(cls, collection: Collection[StoredDocument]) -> bool:
         collection.create_index(
             [("active", 1), ("account_id", 1)],
             unique=True,
@@ -118,5 +118,6 @@ class AccountNotificationPreferencesRepository(
         previous = cls.collection().find_one_and_update(
             {"account_id": account_id, "active": True}, {"$set": patch}, return_document=ReturnDocument.BEFORE
         )
+        assert previous is not None
         cls._emit_field_update_audit(actor, str(previous["_id"]), fields, previous)
         return cls.from_doc({**previous, **patch})

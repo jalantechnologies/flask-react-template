@@ -5,19 +5,20 @@ from typing import ClassVar, Optional
 from pymongo import MongoClient
 from pymongo.server_api import ServerApi
 
+from modules.core.base_model import StoredDocument
 from modules.core.config.config_service import ConfigService
 from modules.core.logger.logger import Logger
 
 
 class ApplicationRepositoryClient:
-    _client: Optional[MongoClient] = None
+    _client: Optional[MongoClient[StoredDocument]] = None
 
     # TLS on the MongoDB connection is only enforced outside local development and the test suite,
     # where plaintext traffic to a loopback Mongo is expected.
     NON_TLS_EXEMPT_ENVS: ClassVar[frozenset[str]] = frozenset({"development", "testing"})
 
     @classmethod
-    def get_client(cls) -> MongoClient:
+    def get_client(cls) -> MongoClient[StoredDocument]:
         connection_caching = ConfigService[bool].get_value(key="mongodb.connection_caching")
 
         if connection_caching:
@@ -30,11 +31,11 @@ class ApplicationRepositoryClient:
             return cls._create_client()
 
     @classmethod
-    def _create_client(cls) -> MongoClient:
+    def _create_client(cls) -> MongoClient[StoredDocument]:
         connection_uri = ConfigService[str].get_value(key="mongodb.uri")
         cls._warn_if_uri_lacks_tls(connection_uri)
         Logger.info(message=f"connecting to database - {connection_uri}")
-        client = MongoClient(connection_uri, server_api=ServerApi("1"))
+        client: MongoClient[StoredDocument] = MongoClient(connection_uri, server_api=ServerApi("1"))
         Logger.info(message=f"connected to database - {connection_uri}")
 
         return client

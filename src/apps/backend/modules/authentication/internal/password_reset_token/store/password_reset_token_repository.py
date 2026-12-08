@@ -36,7 +36,7 @@ class PasswordResetTokenRepository(ApplicationRepository[PasswordResetToken, Pas
     collection_name = PasswordResetTokenModel.get_collection_name()
 
     @classmethod
-    def on_init_collection(cls, collection: Collection) -> bool:
+    def on_init_collection(cls, collection: Collection[StoredDocument]) -> bool:
         collection.create_index("token")
         add_validation_command = {
             "collMod": cls.collection_name,
