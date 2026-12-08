@@ -1,4 +1,5 @@
 import dataclasses
+import os
 from abc import ABC, abstractmethod
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, ClassVar, Mapping, Optional
@@ -40,6 +41,7 @@ class ApplicationRepository[EntityT, QueryT: QueryParams](ABC):
     See docs/backend-architecture.md."""
 
     _collection: ClassVar[Optional[Collection[StoredDocument]]] = None
+    _collection_owner_pid: ClassVar[Optional[int]] = None
 
     collection_name: ClassVar[str]
 
@@ -69,7 +71,9 @@ class ApplicationRepository[EntityT, QueryT: QueryParams](ABC):
 
     @classmethod
     def collection(cls) -> Collection[StoredDocument]:
-        if cls._collection is None:
+        current_pid = os.getpid()
+
+        if cls._collection is None or cls._collection_owner_pid != current_pid:
             client = ApplicationRepositoryClient.get_client()
             database = client.get_database()
             collection = database[cls.collection_name]
@@ -78,13 +82,14 @@ class ApplicationRepository[EntityT, QueryT: QueryParams](ABC):
             cls.on_init_collection(collection)
 
             cls._collection = collection
+            cls._collection_owner_pid = current_pid
 
         return cls._collection
 
     @classmethod
     def on_init_collection(cls, collection: Collection[StoredDocument]) -> bool:
         # Override to declare indexes (and any one-time index migrations) for this collection. Runs
-        # once, lazily, the first time the collection is accessed.
+        # once per process, lazily, the first time the collection is accessed.
         return False
 
     @classmethod
