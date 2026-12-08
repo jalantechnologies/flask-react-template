@@ -34,7 +34,7 @@ run-vulture:
 run-engine:
 	cd src/apps/backend \
 		&& pipenv run python --version \
-		&& pipenv run gunicorn -c gunicorn_config.py --reload web_app:app
+		&& pipenv run gunicorn -c gunicorn_config.py web_app:app
 
 run-worker:
 	cd src/apps/backend \

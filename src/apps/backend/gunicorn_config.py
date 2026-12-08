@@ -1,4 +1,5 @@
 import multiprocessing
+import os
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -16,6 +17,8 @@ threads = 2 * multiprocessing.cpu_count()
 # Preload app before forking workers
 # This ensures bootstrap tasks run once in the master process
 preload_app = True
+
+reload = os.environ.get("APP_ENV", "development") == "development"
 
 # Logging
 loglevel = "info"
