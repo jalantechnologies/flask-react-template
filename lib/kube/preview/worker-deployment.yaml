@@ -55,6 +55,8 @@ spec:
               value: 'redis://$KUBE_APP-redis:6379/0'
             - name: CELERY_RESULT_BACKEND
               value: 'redis://$KUBE_APP-redis:6379/0'
+            - name: HEALTH_CHECK_URL
+              value: 'http://$KUBE_APP-service:8080/api/'
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
