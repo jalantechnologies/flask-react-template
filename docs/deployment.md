@@ -193,7 +193,7 @@ Single job that builds Docker image and deploys:
 
 1. **cd/deploy** (~3-4 min) - Builds Docker image and deploys to `<hash>.preview.platform.btr.group`
 
-**Note:** CI and CD run independently. CD deploys regardless of CI status to enable fast iteration. Code merged to `main` should have passing CI checks from the PR.
+**Note:** All CI checks are advisory. CD does not wait for them and deploys regardless of CI status to enable fast iteration. Code merged to `main` should have passing CI checks from the PR.
 
 ---
 
