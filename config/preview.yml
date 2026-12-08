@@ -23,7 +23,7 @@ public:
     enabled: true
     code: '1234'
 
-account:
+accounts:
   enable_bootstrap_tasks: true
   create_test_user_account: true
   test_user:

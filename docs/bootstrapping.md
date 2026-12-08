@@ -34,13 +34,13 @@ cd src/apps/backend && pipenv run python scripts/bootstrap_app.py
 
 ### Example Use-Case
 
-- **Seeding a test user account** if `account.create_test_user_account` is enabled in config and the user does not already exist.
-- Credentials are read from `account.test_user` in your environment config.
+- **Seeding a test user account** if `accounts.create_test_user_account` is enabled in config and the user does not already exist.
+- Credentials are read from `accounts.test_user` in your environment config.
 
 #### Example Config
 
 ```yaml
-account:
+accounts:
   create_test_user_account: true
   test_user:
     first_name: 'Dev'
