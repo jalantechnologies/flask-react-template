@@ -8,3 +8,40 @@
 # Reviewed: 2026-08-25
 GHSA-6v7p-g79w-8964
 CVE-2025-47273
+
+# tar vendored inside the global npm@12.2.3 CLI (npm/node_modules/tar), not our package tree.
+# - CVE-2026-140229, CVE-2026-140230, CVE-2026-140231, CVE-2026-140234, CVE-2026-140235,
+#   CVE-2026-140236, CVE-2026-140238, CVE-2026-140239, CVE-2026-140241, CVE-2026-140244,
+#   CVE-2026-140245, CVE-2026-140246, CVE-2026-140247, CVE-2026-140248, CVE-2026-140249,
+#   CVE-2026-140250, CVE-2026-140251 and CVE-2026-140252 (tar 7.5.24, fix 8.0.0) and CVE-2026-140240
+#   (fix 8.0.2): flagged only by the Docker image scan. The Dockerfile replaces npm's bundled copy
+#   with 7.5.24, the last 7.x release.
+# - Not fixable by us: tar 8 breaks npm. With tar 8.1.5 in npm 12.2.3, `npm pack` exits 1 with
+#   `source.once is not a function`. npm 12.2.3, the latest release, bundles tar 7.5.22.
+# - Low reachability: the flaws need npm to read an attacker-supplied archive. Deployed containers
+#   only call `npm run`; npm extracts archives while the image is built and in local development,
+#   from the registry packages this repo installs. Worst case is a malicious registry package
+#   exploiting the extraction there.
+# Tracked: https://github.com/npm/cli/issues/10404
+# Remove when: an npm release bundles tar 8.0.2 or later; bump npm then and delete the tar
+# replacement step in the Dockerfile.
+# Reviewed: 2026-12-08
+CVE-2026-140229
+CVE-2026-140230
+CVE-2026-140231
+CVE-2026-140234
+CVE-2026-140235
+CVE-2026-140236
+CVE-2026-140238
+CVE-2026-140239
+CVE-2026-140240
+CVE-2026-140241
+CVE-2026-140244
+CVE-2026-140245
+CVE-2026-140246
+CVE-2026-140247
+CVE-2026-140248
+CVE-2026-140249
+CVE-2026-140250
+CVE-2026-140251
+CVE-2026-140252
