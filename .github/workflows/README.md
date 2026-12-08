@@ -13,6 +13,27 @@ The deploy and cleanup workflows run on **DigitalOcean** as committed. The [gith
 | `permanent_preview.yml` | Push to `main`, except version bump commits | Deploys the permanent preview |
 | `clean.yml`             | Pull request closed                         | Removes the preview           |
 
+`cd.yml` and `clean.yml` skip runs that Dependabot triggers, because GitHub gives those runs no Actions secrets.
+
+---
+
+### Required Variables and Secrets
+
+Set these under **Settings → Secrets and variables → Actions**.
+
+| Name                       | Kind     | Used for                                                                  |
+| -------------------------- | -------- | ------------------------------------------------------------------------- |
+| `DOCKER_REGISTRY`          | Variable | Image registry. `registry.hub.docker.com` for Docker Hub                  |
+| `DOCKER_USERNAME`          | Variable | Registry user                                                             |
+| `DOCKER_PASSWORD`          | Secret   | Registry password or access token                                         |
+| `DO_ACCESS_TOKEN`          | Secret   | DigitalOcean API token                                                    |
+| `DO_CLUSTER_ID`            | Variable | Kubernetes cluster to deploy to                                           |
+| `NODE_POOL_PREVIEW`        | Variable | Node pool for preview pods. An empty value makes the manifests invalid    |
+| `NODE_POOL_PRODUCTION`     | Variable | Node pool for production pods. An empty value makes the manifests invalid |
+| `DOPPLER_PREVIEW_TOKEN`    | Secret   | Doppler service token for the `preview` config                            |
+| `DOPPLER_PRODUCTION_TOKEN` | Secret   | Doppler service token for the `production` config                         |
+| `HOSTING_PROVIDER`         | Variable | Optional. `DIGITAL_OCEAN` or `AWS`, read by `clean.yml`                   |
+
 ---
 
 ### How the Cloud Provider Is Selected
