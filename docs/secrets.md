@@ -109,16 +109,6 @@ The boot guard covers the verification list as well as the signing key. A deploy
 to start if any key in `ACCOUNTS_TOKEN_VERIFICATION_KEYS` is empty or left at a placeholder, so rotating
 a placeholder key out of the signing slot and into the verification list does not keep it usable.
 
-### Workers Dashboard (Flower)
-
-Set in both the `preview` and `production` configs. Without it the workers dashboard is public. Flower's `/healthcheck` and `/metrics` paths stay open either way.
-
-| Doppler Secret      | Description                                            |
-| ------------------- | ------------------------------------------------------ |
-| `FLOWER_BASIC_AUTH` | Basic auth login for the dashboard, as `user:password` |
-
-This one has no entry in `custom-environment-variables.yml`. The worker pod exports every Doppler secret as an environment variable, and Flower reads this one directly.
-
 ### Backend Logging
 
 The backend writes logs to stdout and never ships them itself, so no API key is needed. Both keys below are optional and only override the values in `default.yml`:
