@@ -1,6 +1,5 @@
 import React from 'react';
 import toast from 'react-hot-toast';
-import { useNavigate } from 'react-router-dom';
 
 import { Heading, Spacing, Stack, Text } from 'frontend/components';
 import routes from 'frontend/constants/routes';
@@ -8,15 +7,16 @@ import AuthenticationFormLayout from 'frontend/pages/authentication/authenticati
 import AuthenticationPageLayout from 'frontend/pages/authentication/authentication-page-layout';
 import ResetPasswordForm from 'frontend/pages/authentication/reset-password/reset-password-form';
 import { AsyncError } from 'frontend/types';
+import useNavigateTo from 'frontend/utils/use-navigate-to.hook';
 
 export const ResetPassword: React.FC = () => {
-  const navigate = useNavigate();
+  const navigate = useNavigateTo();
 
   const onSuccess = () => {
     toast.success(
       'Your password has been successfully updated. Please login to continue.',
     );
-    void navigate(routes.LOGIN);
+    navigate(routes.LOGIN);
   };
 
   const onError = (error: AsyncError) => {

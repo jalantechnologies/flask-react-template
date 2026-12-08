@@ -1,5 +1,4 @@
 import React, { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 
 import {
   Button,
@@ -17,6 +16,7 @@ import useOTPForm from 'frontend/pages/authentication/otp/otp-form-hook';
 import OtpHint from 'frontend/pages/authentication/otp/otp-hint';
 import { AsyncError } from 'frontend/types';
 import { ButtonType } from 'frontend/types/button';
+import useNavigateTo from 'frontend/utils/use-navigate-to.hook';
 
 interface OTPFormProps {
   isResendEnabled: boolean;
@@ -52,11 +52,11 @@ const OTPForm: React.FC<OTPFormProps> = ({
     onVerifyOTPSuccess,
   });
 
-  const navigate = useNavigate();
+  const navigate = useNavigateTo();
 
   useEffect(() => {
     if (!phoneNumber || !countryCode) {
-      void navigate(routes.LOGIN);
+      navigate(routes.LOGIN);
     }
   }, [phoneNumber, countryCode, navigate]);
 

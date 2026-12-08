@@ -1,6 +1,5 @@
 import React from 'react';
 import toast from 'react-hot-toast';
-import { useNavigate } from 'react-router-dom';
 
 import {
   Button,
@@ -16,6 +15,7 @@ import AuthenticationFormLayout from 'frontend/pages/authentication/authenticati
 import AuthenticationPageLayout from 'frontend/pages/authentication/authentication-page-layout';
 import OTPForm from 'frontend/pages/authentication/otp/otp-form';
 import { AsyncError } from 'frontend/types';
+import useNavigateTo from 'frontend/utils/use-navigate-to.hook';
 import useTimer from 'frontend/utils/use-timer.hook';
 
 export const OTPVerificationPage: React.FC = () => {
@@ -23,10 +23,10 @@ export const OTPVerificationPage: React.FC = () => {
     delayInMilliseconds: constant.SEND_OTP_DELAY_IN_MS,
   });
 
-  const navigate = useNavigate();
+  const navigate = useNavigateTo();
 
   const onVerifyOTPSuccess = () => {
-    void navigate(routes.DASHBOARD);
+    navigate(routes.DASHBOARD);
   };
 
   const onResendOTPSuccess = () => {
@@ -41,7 +41,7 @@ export const OTPVerificationPage: React.FC = () => {
   };
 
   const handleBackButtonClick = () => {
-    void navigate(routes.LOGIN);
+    navigate(routes.LOGIN);
   };
 
   return (

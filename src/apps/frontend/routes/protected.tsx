@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import toast from 'react-hot-toast';
-import { Navigate, Outlet, useNavigate } from 'react-router-dom';
+import { Navigate, Outlet } from 'react-router-dom';
 
 import constant from 'frontend/constants';
 import routes from 'frontend/constants/routes';
@@ -9,6 +9,7 @@ import { Config } from 'frontend/helpers';
 import { Dashboard, NotFound } from 'frontend/pages';
 import AppLayout from 'frontend/pages/app-layout/app-layout';
 import { AsyncError } from 'frontend/types';
+import useNavigateTo from 'frontend/utils/use-navigate-to.hook';
 
 const currentAuthMechanism = Config.getConfigValue<string>(
   'authenticationMechanism',
@@ -32,13 +33,13 @@ const authEntryRedirects = authEntryPaths.map((path) => ({
 const App = () => {
   const { getAccountDetails } = useAccountContext();
   const { logout } = useAuthContext();
-  const navigate = useNavigate();
+  const navigate = useNavigateTo();
 
   useEffect(() => {
     getAccountDetails().catch((err: AsyncError) => {
       toast.error(err.message);
       logout();
-      void navigate(routes.LOGIN);
+      navigate(routes.LOGIN);
     });
   }, [getAccountDetails, logout, navigate]);
 
