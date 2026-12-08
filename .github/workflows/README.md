@@ -1,114 +1,47 @@
-## Configuring Cloud Provider for CI/CD Workflows
+## Configuring Cloud Provider for Deploy Workflows
 
-This project supports deployment and cleanup on **both DigitalOcean and AWS** using GitHub Actions.  
-You can easily switch the cloud provider for any environment by updating the `hosting_provider` input in the workflow files.
+The deploy and cleanup workflows run on **DigitalOcean** as committed. The [github-ci](https://github.com/jalantechnologies/github-ci) building blocks they use also accept **AWS** credentials.
 
 ---
 
-### How to Select the Cloud Provider
+### Workflow Files
 
-Each workflow file (such as `.github/workflows/production_on_push.yml`, `.github/workflows/preview_on_dispatch.yml`, `.github/workflows/clean_on_delete.yml`, etc.) contains a `hosting_provider` input.
+| File                    | When it runs                                | What it does                  |
+| ----------------------- | ------------------------------------------- | ----------------------------- |
+| `cd.yml`                | Pull request opened or updated, not a draft | Deploys the preview           |
+| `production.yml`        | Push to `main`, except version bump commits | Deploys production            |
+| `permanent_preview.yml` | Push to `main`, except version bump commits | Deploys the permanent preview |
+| `clean.yml`             | Pull request closed                         | Removes the preview           |
 
-Set this value to choose your cloud provider:
+---
 
-- For **DigitalOcean**:  
-  `hosting_provider: DIGITAL_OCEAN`
-- For **AWS**:  
-  `hosting_provider: AWS`
+### How the Cloud Provider Is Selected
 
-You can pass the `hosting_provider` value:
+`cd.yml`, `production.yml` and `permanent_preview.yml` use the github-ci `deploy` action. It has no provider switch: it connects to whichever cloud it is given credentials for.
 
-- **Directly** in the workflow `with:` block
-- Or define it globally using **repository/environment variables** for easier management
+`clean.yml` calls the github-ci cleanup workflow, which takes a `hosting_provider` input (`DIGITAL_OCEAN` or `AWS`, case-sensitive) from the `HOSTING_PROVIDER` repository variable. It already passes the credential inputs for both providers.
 
-**Example for DigitalOcean:**
+#### DigitalOcean
 
 ```yaml
-with:
-  hosting_provider: DIGITAL_OCEAN
-  # ...other inputs...
-secrets:
-  do_access_token: ${{ secrets.DO_ACCESS_TOKEN }}
-  # ...other secrets...
+do_access_token: ${{ secrets.DO_ACCESS_TOKEN }}
+do_cluster_id: ${{ vars.DO_CLUSTER_ID }}
 ```
 
-**Example for AWS:**
+#### AWS
 
 ```yaml
-with:
-  hosting_provider: AWS
-  aws_cluster_name: <your-eks-cluster-name>
-  aws_region: <your-aws-region>
-  # ...other inputs...
-secrets:
-  aws_access_key_id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-  aws_secret_access_key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-  # ...other secrets...
+aws_access_key_id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+aws_secret_access_key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+aws_cluster_name: ${{ vars.AWS_CLUSTER_NAME }}
+aws_region: ${{ vars.AWS_REGION }}
 ```
 
 ---
 
-### Required Inputs and Secrets
+### Switching to AWS
 
-#### For DigitalOcean:
-
-- **Inputs:**
-  - `do_cluster_id`
-- **Secrets:**
-  - `do_access_token`
-
-#### For AWS:
-
-- **Inputs:**
-  - `aws_cluster_name`
-  - `aws_region`
-- **Secrets:**
-  - `aws_access_key_id`
-  - `aws_secret_access_key`
-
----
-
-### Steps to Change the Cloud Provider
-
-1. **Open the workflow file** you want to update (e.g., `production_on_push.yml`).
-2. **Change the value of `hosting_provider`** to either `DIGITAL_OCEAN` or `AWS`.
-3. **Add or update the required inputs and secrets** for your chosen provider.
-4. **Remove or comment out** any inputs/secrets not needed for your selected provider (optional, for clarity).
-5. **Commit and push** your changes.
-
----
-
-### Example: Switching from DigitalOcean to AWS
-
-**Before (DigitalOcean):**
-
-```yaml
-with:
-  hosting_provider: DIGITAL_OCEAN
-  do_cluster_id: ${{ vars.DO_CLUSTER_ID }}
-secrets:
-  do_access_token: ${{ secrets.DO_ACCESS_TOKEN }}
-```
-
-**After (AWS):**
-
-```yaml
-with:
-  hosting_provider: AWS
-  aws_cluster_name: <your-eks-cluster-name>
-  aws_region: <your-aws-region>
-secrets:
-  aws_access_key_id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-  aws_secret_access_key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-```
-
----
-
-### Notes
-
-- The value for `hosting_provider` is **case-sensitive** and must match what the workflow expects.
-- Make sure the required secrets are added in your GitHub repository settings under **Settings → Secrets and variables → Actions**.
-- If you are using AWS, ensure your EKS cluster and IAM credentials are set up correctly.
-- If you are using DigitalOcean, ensure your Kubernetes cluster and API token are set up correctly.
-
----
+1. In `cd.yml`, `production.yml` and `permanent_preview.yml`, replace the two `do_*` inputs of the deploy step with the four `aws_*` inputs.
+2. Set the `HOSTING_PROVIDER` variable to `AWS`.
+3. Add the secrets and variables under **Settings → Secrets and variables → Actions**, and remove `DO_ACCESS_TOKEN` and `DO_CLUSTER_ID` so cleanup does not try to connect to DigitalOcean.
+4. Update the manifests under `lib/kube/`. Their node affinity uses the DigitalOcean node pool label `doks.digitalocean.com/node-pool`.
