@@ -89,7 +89,7 @@ class ApplicationRepository[EntityT, QueryT: QueryParams](ABC):
     @classmethod
     def on_init_collection(cls, collection: Collection[StoredDocument]) -> bool:
         # Override to declare indexes (and any one-time index migrations) for this collection. Runs
-        # once per process, lazily, the first time the collection is accessed.
+        # once, lazily, the first time the collection is accessed.
         return False
 
     @classmethod

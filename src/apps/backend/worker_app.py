@@ -17,7 +17,6 @@ JobRegistry.initialize()
 
 @after_setup_logger.connect
 def keep_app_logs_off_the_celery_root_logger(**kwargs: object) -> None:
-    # Celery adds its own handler to the root logger, which would print every app log line a second time.
     LoggerManager.stop_propagating_to_root_logger()
 
 

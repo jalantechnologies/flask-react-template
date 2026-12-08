@@ -38,7 +38,6 @@ class ApplicationRepositoryClient:
 
     @classmethod
     def _replace_client(cls, current_pid: int) -> MongoClient[StoredDocument]:
-        # A client inherited across a fork is abandoned, never closed: its sockets still belong to the parent.
         client = cls._create_client()
         cls._client = client
         cls._owner_pid = current_pid
@@ -58,11 +57,9 @@ class ApplicationRepositoryClient:
     @staticmethod
     def _describe_target(connection_uri: str) -> str:
         parsed = urllib.parse.urlsplit(connection_uri)
-        # Without a Mongo scheme the parser can take the username for the scheme.
         if parsed.scheme not in ("mongodb", "mongodb+srv"):
             return "<unreadable>"
 
-        # An "@" past the host part means an unencoded password was split apart, so none of it is safe to log.
         if "@" in f"{parsed.path}{parsed.query}{parsed.fragment}":
             return f"{parsed.scheme}://<unreadable>"
 

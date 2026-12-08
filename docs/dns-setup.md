@@ -61,18 +61,13 @@ Check the `ADDRESS` column for any ingress resource.
 After adding DNS records, verify they're resolving correctly:
 
 ```bash
-# Check production
 dig +short flask-react-template.platform.btr.group
-
-# Check permanent preview
 dig +short preview.flask-react-template.platform.btr.group
-
-# Check the per-PR wildcards (any label works)
 dig +short test.preview.platform.btr.group
 dig +short test.workers-dashboard.preview.platform.btr.group
 ```
 
-All should return your LoadBalancer IP.
+All should return your LoadBalancer IP. The `test` label stands for any per-PR hash.
 
 ## Verifying Certificate Issuance
 
