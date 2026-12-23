@@ -26,6 +26,7 @@ The template is not deployed to hosted environments. Run it locally per [Getting
 - [Code Formatting](docs/code-formatting.md)
 - [Workers](docs/workers.md)
 
+- [Continuous Integration](docs/ci.md)
 - [Deployment Architecture](docs/deployment.md)
 - [DNS Setup](docs/dns-setup.md)
 - [Running Scripts in Production](docs/running-scripts-in-production.md)
