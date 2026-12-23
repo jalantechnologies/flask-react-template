@@ -92,12 +92,12 @@ kubectl version --client
 
 3. **Identify the pod** where your application is running:
    ```sh
-   kubectl get pods -n flask-react-app-production
+   kubectl get pods -n <production-namespace>
    ```
 4. **Open a shell session in the pod**:
 
 ```sh
-kubectl exec -it <pod-name> -n flask-react-app-production -- /bin/bash
+kubectl exec -it <pod-name> -n <production-namespace> -- /bin/bash
 ```
 
 5. **After entering the web pod, run a script from `src/apps/backend/scripts` by name, without `.py`**:

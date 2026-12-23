@@ -321,7 +321,7 @@ See [Deployment Architecture](deployment.md#worker-scaling) for replicas, concur
 | Scale up stabilisation   | 30s   |
 | Scale down stabilisation | 180s  |
 
-The autoscaler needs **metrics-server** to read CPU usage. The cluster does not run it, so the autoscaler does not scale on load, and `kubectl top` returns no data. With metrics-server installed, it adds or removes one pod at a time. Each worker pod includes Celery beat, so move beat to its own single-replica deployment before relying on more than one replica.
+The autoscaler needs **metrics-server** to read CPU usage. On a cluster without it, the autoscaler does not scale on load, and `kubectl top` returns no data. With metrics-server installed, it adds or removes one pod at a time. Each worker pod includes Celery beat, so move beat to its own single-replica deployment before relying on more than one replica.
 
 ### Commands
 
