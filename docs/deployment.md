@@ -47,7 +47,7 @@ Worker pods read the same Doppler secrets as the web pods, mounted as files in `
 ```
                 ┌─────────────────────────────┐
                 │    GitHub PR (Preview URL)  │
-                │   <hash>.preview.<domain>   │
+                │<hash>.preview.<app>.<domain>│
                 └─────────────┬───────────────┘
                               │
          ┌────────────────────┴────────────────────┐
@@ -179,7 +179,9 @@ See [Continuous Integration](ci.md) for what each check does.
 
 ## Deployment Workflows
 
-Deploy workflows are not included in this repository, and no environment is deployed from it. The Kubernetes manifests under `lib/kube/` define the preview and production environments described above; when deploying an application created from this template, wire them up with the reusable deploy workflows from [github-ci](https://github.com/jalantechnologies/github-ci).
+Deploy workflows are not included in this repository, and no environment is deployed from it. The Kubernetes manifests under `lib/kube/` define the preview and production environments described above. To deploy an application created from this template, add workflows that call the `build` and `deploy` actions from [github-ci](https://github.com/jalantechnologies/github-ci). The manifests need the deploy action's `deploy_tag`, `deploy_digest` and `node_pool` inputs. An empty `node_pool` makes them invalid.
+
+When a preview is removed with the github-ci cleanup workflow, `lib/kube/scripts/post-clean.sh` also deletes its priority classes, TLS certificate and TLS secret. The permanent preview adds one priority class per deployment and nothing deletes them: older ReplicaSets name them, so a rollback needs them.
 
 ### PR Automation Workflows
 

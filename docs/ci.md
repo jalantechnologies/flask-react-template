@@ -215,5 +215,6 @@ settings and pass as a no-op rather than blocking the merge.
 
 ## Where CI ends
 
-CI gates the merge. Everything after the merge — raising the version number and deploying the
-merged result — is described in [Deployment](deployment.md).
+CI gates the merge. After the merge, the `Version Bump` workflow raises the version number when the
+pull request has a `semver:` label. This repository deploys nothing. See
+[Deployment](deployment.md) for the architecture an application built from it can use.

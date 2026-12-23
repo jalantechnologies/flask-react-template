@@ -30,7 +30,7 @@ The [github-ci deploy script](https://github.com/jalantechnologies/github-ci/blo
 
 If you change `app_hostname`, change the records to match.
 
-> **Important:** A wildcard record (`*.preview.<domain>`) does NOT cover the name itself (`preview.<domain>`). Add every name you deploy to.
+> **Important:** A wildcard record (`*.preview.<app>.<domain>`) does NOT cover the name itself (`preview.<app>.<domain>`). Add every name you deploy to.
 
 ## How to Find Your LoadBalancer IP
 

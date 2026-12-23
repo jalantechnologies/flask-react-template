@@ -42,7 +42,7 @@ This repository itself is not deployed, and deploy workflows are not included. S
 
 ## CI/CD Pipeline
 
-Every pull request triggers **CI** via GitHub Actions: lint, automated code review, security scans, backend and frontend tests, then SonarQube analysis once the tests finish. Deploy workflows are not included in this repository.
+Every pull request triggers **CI** via GitHub Actions: lint, automated code review, security scans, backend and frontend tests, then SonarQube analysis once the tests finish.
 
 See [Deployment Architecture](deployment.md) for the full pipeline diagram and workflow descriptions.
 
