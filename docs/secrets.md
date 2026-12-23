@@ -14,8 +14,8 @@ Secrets stored in Doppler are automatically injected into the app at runtime and
    The `flask-react-app` project centralizes secrets for the full stack (frontend + backend).
 
 3. **Choose an environment**
-   - **preview** – Used by PR preview builds and the permanent preview.
-   - **production** – Live environment.
+   - **preview** – Used by per-PR previews and the permanent preview.
+   - **production** – Production environment configuration.
 
 4. **Add or edit secrets**
    - Click **“Secrets”** → **“Add Secret”**.

@@ -8,29 +8,29 @@ When you deploy to a Kubernetes cluster, cert-manager needs to verify domain own
 
 ## Required DNS Records
 
-Create these A records, all pointing to your **nginx ingress LoadBalancer IP**. They are the hostnames this repository deploys to:
+For an application named `<app>` deployed at domain `<domain>`, create these A records, all pointing to your **nginx ingress LoadBalancer IP**:
 
-| Record Name                                                         | Type | Purpose                             |
-| ------------------------------------------------------------------- | ---- | ----------------------------------- |
-| `flask-react-template.platform.btr.group`                           | A    | Production                          |
-| `workers-dashboard.flask-react-template.platform.btr.group`         | A    | Production workers dashboard        |
-| `preview.flask-react-template.platform.btr.group`                   | A    | Permanent preview                   |
-| `preview.workers-dashboard.flask-react-template.platform.btr.group` | A    | Permanent preview workers dashboard |
-| `*.preview.platform.btr.group`                                      | A    | Per-PR previews                     |
-| `*.workers-dashboard.preview.platform.btr.group`                    | A    | Per-PR preview workers dashboards   |
+| Record Name                                  | Type | Purpose                             |
+| -------------------------------------------- | ---- | ----------------------------------- |
+| `<app>.<domain>`                             | A    | Production                          |
+| `workers-dashboard.<app>.<domain>`           | A    | Production workers dashboard        |
+| `preview.<app>.<domain>`                     | A    | Permanent preview                   |
+| `preview.workers-dashboard.<app>.<domain>`   | A    | Permanent preview workers dashboard |
+| `*.preview.<app>.<domain>`                   | A    | Per-PR previews                     |
+| `*.workers-dashboard.preview.<app>.<domain>` | A    | Per-PR preview workers dashboards   |
 
 ## Where the Hostnames Come From
 
-The web hostname is the `app_hostname` input in `cd.yml`, `production.yml` and `permanent_preview.yml`. For per-PR previews it is `<hash>.preview.platform.btr.group`, where `<hash>` is generated from the pull request number.
+The web hostname is the `app_hostname` input of the github-ci deploy action in your deploy workflows.
 
 The [github-ci deploy script](https://github.com/jalantechnologies/github-ci/blob/main/lib/kube/deploy.sh) derives the workers dashboard hostname from it:
 
 - If the hostname contains `preview`, `workers-dashboard` is inserted after the first label (`preview.<rest>` becomes `preview.workers-dashboard.<rest>`).
 - Otherwise `workers-dashboard.` is added in front.
 
-If you change `app_hostname` for your own application, change the records to match.
+If you change `app_hostname`, change the records to match.
 
-> **Important:** A wildcard record (`*.preview.<domain>`) does NOT cover the name itself (`preview.<domain>`). Add every name you deploy to.
+> **Important:** A wildcard record (`*.preview.<app>.<domain>`) does NOT cover the name itself (`preview.<app>.<domain>`). Add every name you deploy to.
 
 ## How to Find Your LoadBalancer IP
 
@@ -61,10 +61,10 @@ Check the `ADDRESS` column for any ingress resource.
 After adding DNS records, verify they're resolving correctly:
 
 ```bash
-dig +short flask-react-template.platform.btr.group
-dig +short preview.flask-react-template.platform.btr.group
-dig +short test.preview.platform.btr.group
-dig +short test.workers-dashboard.preview.platform.btr.group
+dig +short <app>.<domain>
+dig +short preview.<app>.<domain>
+dig +short test.preview.<app>.<domain>
+dig +short test.workers-dashboard.preview.<app>.<domain>
 ```
 
 All should return your LoadBalancer IP. The `test` label stands for any per-PR hash.

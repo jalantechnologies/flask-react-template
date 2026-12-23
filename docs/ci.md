@@ -86,17 +86,12 @@ documentation-only change does not need a preview either. To inherit this behavi
 deploy/preview job on the same signal — add the `changes` job to your workflow and give the deploy
 job `needs: changes` plus `if: needs.changes.outputs.doc_only == 'false'`, exactly as the checks
 below do. A docs-only pull request then deploys no preview and frees that slot for changes that need
-one. This repository's own `cd.yml` does not do this, so a documentation-only pull request here still
-deploys a preview.
+one.
 
 ## The checks
 
 Seven CI checks can appear on a pull request, besides the `changes` job described above. Here's what
 each one does and how to get it green when it fails.
-
-Deployment runs show up on the pull request too, and are not part of CI: the `deploy` job of `cd.yml`
-on every pull request that is not a draft, and the `clean` workflow when the pull request is closed.
-Both are described in [Deployment](deployment.md).
 
 ### `label`: title and labels
 
@@ -220,5 +215,6 @@ settings and pass as a no-op rather than blocking the merge.
 
 ## Where CI ends
 
-CI gates the merge. Everything after the merge — raising the version number and deploying the
-merged result — is described in [Deployment](deployment.md).
+CI gates the merge. After the merge, the `Version Bump` workflow raises the version number when the
+pull request has a `semver:` label. This repository deploys nothing. See
+[Deployment](deployment.md) for the architecture an application built from it can use.
