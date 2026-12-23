@@ -1,14 +1,14 @@
 # Deployment Architecture
 
-> **Note:** No hosted environments are currently deployed. The Kubernetes manifests under `lib/kube/` are retained; this document describes the deployment architecture they define.
+> **Note:** This repository is not deployed. This document describes the architecture that the Kubernetes manifests under `lib/kube/` define.
 
-Flask-React-Template uses a Kubernetes-based deployment strategy for preview and production environments.
+The manifests give an application built from this template its preview and production environments.
 
 ---
 
 ## Per PR (Preview) Deployment
 
-Each pull request triggers a temporary, isolated environment with:
+In a deployed application, each pull request gets a temporary, isolated environment with:
 
 - **WebApp Pod** – Runs:
   - React frontend
@@ -115,7 +115,7 @@ A manual count lasts until the next deploy, which applies `replicas: 1`.
 
 ---
 
-# CI/CD Pipeline
+# CI Pipeline
 
 This project uses **GitHub Actions** for continuous integration, with reusable building blocks from [github-ci](https://github.com/jalantechnologies/github-ci).
 
